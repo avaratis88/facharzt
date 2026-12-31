@@ -166,7 +166,36 @@
     werte(s, echt) { let hi = -1e9, lo = 1e9, m = 0; const N = 400; for (let i = 0; i < N; i++) { const v = dr.p(i / N, s, echt); if (v > hi) hi = v; if (v < lo) lo = v; m += v / N; } return [hi, lo, m]; }
   };
 
+  /* 11 Strömung: laminar nach Hagen-Poiseuille, turbulent Q proportional zur Wurzel aus dem Druck */
+  const st = {
+    g(s) { const d = s.r / 10000, r = d / 2, l = s.l / 100, et = s.e / 1000, dp = s.p * 133.3, A = Math.PI * r * r;
+      const vt = 2100 * et / (s.d * d), pt = 8 * et * l * vt / (r * r);
+      let v = dp * r * r / (8 * et * l), lam = true;
+      if (dp > pt) { v = vt * Math.sqrt(dp / pt); lam = false; }
+      return { v, Re: s.d * v * d / et, q: v * A * 6e7, lam, pt: pt / 133.3 };
+    },
+    q: s => st.g(s).q, rey: s => st.g(s).Re
+  };
+
   root.SIMS = [
+    { id: 'stroem', t: 'Laminare und turbulente Strömung', sub: 'Hagen-Poiseuille, Reynolds-Zahl und der Radius hoch vier', re: 'laminare|turbulente|Hagen-Poiseuille|Reynolds|Strömung von Flüssigkeiten', rn: 'Blutfluss der Leber',
+      init: { r: 10, l: 20, p: 60, e: 4, d: 1000 },
+      sl: [['r', 'Innendurchmesser', 4, 40, 1, 1, 'mm', s => de(s.r / 10, 1) + ' mm'], ['l', 'Länge', 5, 120, 5, 0, 'cm'], ['p', 'Druckdifferenz', 10, 300, 10, 0, 'mmHg'], ['e', 'Viskosität', 1, 60, 1, 1, 'mPa·s', s => de(s.e, 1) + ' mPa·s']],
+      draw(s) {
+        const top = (v => { const p = Math.pow(10, Math.floor(Math.log10(v))); return Math.ceil(v / p * 2) / 2 * p; })(Math.max(20, st.q({ ...s, p: 300 })));
+        const g = plot({ x: [0, 300], y: [0, top], xl: 'Druckdifferenz in mmHg', yl: 'Fluss in ml/min', xt: [0, 100, 200, 300], yt: [0, top / 4, top / 2, top * 3 / 4, top] }), Q = st.q(s);
+        return g.wrap(g.line(d => st.q({ ...s, p: Math.max(1, d) }), 'cu', 80) + g.dot(s.p, Q), 'Fluss über der Druckdifferenz, ' + de(Q) + ' ml/min');
+      },
+      out: s => [['Fluss', de(st.q(s)) + ' ml/min'], ['Geschwindigkeit', de(st.g(s).v, 1) + ' m/s'], ['Reynolds-Zahl', de(st.rey(s))]],
+      say(s) {
+        const Re = st.rey(s), t = [Re > 2100 ? 'Turbulent: Oberhalb einer Reynolds-Zahl von etwa 2100 schlägt die Strömung um. Mehr Druck bringt jetzt weniger zusätzlichen Fluss: Er steigt nur noch etwa mit der Wurzel aus der Druckdifferenz.' : Re > 1500 ? 'Noch laminar, aber nahe am Umschlag.' : 'Laminar: Der Fluss folgt Hagen-Poiseuille, also proportional zur Druckdifferenz und zum Radius hoch vier, umgekehrt proportional zu Länge und Viskosität.'];
+        if (s.e >= 10) t.push('Hohe Viskosität bremst den Fluss und hält die Strömung laminar; Blut liegt bei etwa 4 mPa·s, Wasser bei 1.');
+        if (s.r >= 25) t.push('Großes Lumen: Beim Volumenzugang zählt vor allem der Durchmesser, nicht die Länge.');
+        if (s.l >= 80) t.push('Langer Schlauch: Der Fluss sinkt proportional zur Länge, also weit weniger stark als mit dem Durchmesser.');
+        return t.join(' ');
+      },
+      ta: [['Verdopple den Durchmesser von 1,0 auf 2,0 mm bei sonst gleichen Werten und sieh nach, wie stark der Fluss steigt.', s => s.r === 20 && s.l === 20 && s.p === 60 && s.e === 4], ['Erzeuge eine turbulente Strömung (Reynolds über 2100): dünnflüssig, weites Lumen, hoher Druck.', s => st.rey(s) > 2100], ['Halbiere den Fluss allein über die Länge: von 20 auf 40 cm, sonst alles wie am Anfang.', s => s.l === 40 && s.r === 10 && s.p === 60 && s.e === 4]],
+      src: 'Hagen-Poiseuille Q = Δp · π · r⁴ / (8 · η · l) für laminare Strömung, Umschlag ab Reynolds etwa 2100 (Wikipedia Hagen–Poiseuille equation; Buch). Oberhalb davon rechnet das Modell schematisch mit Q proportional zur Wurzel aus der Druckdifferenz. Dichte fest 1000 kg/m³, Zugänge sind nicht genau abgebildet.' },
     { id: 'anflut', t: 'Anflutung volatiler Anästhetika', sub: 'Löslichkeit, Ventilation und HZV bestimmen FA/FI', re: 'Blut-Gas-Verteilungskoeffizient|Anfluten|Anflutung|Abfluten|zweiter Gaseffekt|Konzentrationseffekt',
       init: { g: 1, v: 5000, q: 50 }, seg: ['g', GA.map(g => g[0])],
       sl: [['v', 'Alveoläre Ventilation', 2000, 9000, 250, 0, 'ml/min'], ['q', 'HZV', 20, 100, 5, 1, 'l/min', s => de(s.q / 10, 1) + ' l/min']],
@@ -302,6 +331,6 @@
       ta: [['ICP 30: Wie hoch muss der MAP mindestens sein, damit der CPP 60 erreicht?', s => s.i === 30 && cb.cpp(s) === 60], ['Zeige, warum ein MAP von 70 beim Hypertoniker zu niedrig sein kann (ICP 10).', s => s.h && s.m === 70 && s.i === 10], ['Senke die Durchblutung nur über den paCO2 auf höchstens 30.', s => s.c < 40 && !s.z && cb.cpp(s) >= 75 && cb.f(cb.cpp(s), s) <= 30]],
       src: 'Schematisch nach dem klassischen Lassen-Konzept (Plateau 50 bis 150 mmHg). Die Grenzen schwanken individuell stark, neuere Arbeiten sehen die untere eher höher. CO2-Reaktivität mit 3 % je mmHg angesetzt.' }
   ];
-  root.SimModel = { o2, sb, fs, ka, tof, mac, cb, kl, an, dr, KN, KP };
+  root.SimModel = { o2, sb, fs, ka, tof, mac, cb, kl, an, dr, st, KN, KP };
   if (typeof module !== 'undefined') module.exports = { SIMS: root.SIMS, ...root.SimModel };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -780,7 +780,89 @@
         sectio: ['Sectio', 'Nötig ist eine Ausbreitung bis Th4, weil der Zug am Peritoneum hoch reicht. Das Buch verlangt mindestens Th6.'],
         pda: ['Zahl der Segmente', 'Von den sakralen Segmenten bis Th4 sind rund 17 Segmente zu blockieren. Das erklärt die großen Volumina und den Blutdruckabfall durch die Sympathikusblockade.']
       },
-      q: 'Landmarken: Wikipedia Dermatome (ASIA-Punkte), Geburtssegmente aus dem Buch. Zeichnung schematisch, die Dermatome verlaufen in Wirklichkeit schräg und überlappen.' }
+      q: 'Landmarken: Wikipedia Dermatome (ASIA-Punkte), Geburtssegmente aus dem Buch. Zeichnung schematisch, die Dermatome verlaufen in Wirklichkeit schräg und überlappen.' },
+    { id: 'anion', t: 'Anionenlücke', sub: 'Welche Azidose die Lücke vergrößert und welche nicht', h: 520, start: 'luecke',
+      svg: () => { const sp = (k, x, y, w, h, t, c) => g(k, `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/><text x="${x + w / 2}" y="${y + h / 2 + 5}" text-anchor="middle">${t}</text>`, c);
+        return '<text class="ft" x="8" y="22">Kationen</text><text class="ft" x="352" y="22" text-anchor="end">Anionen</text>' +
+          sp('na', 8, 30, 150, 150, 'Na⁺ 140', 'b') +
+          sp('cl', 202, 30, 150, 58, 'Cl⁻ 104', 'z') + sp('hco', 202, 92, 150, 46, 'HCO₃⁻ 24', 'z') + sp('luecke', 202, 142, 150, 38, 'Lücke 12', 'm') +
+          box('luecke', 180, 208, 344, ['Lücke = Na⁺ − (Cl⁻ + HCO₃⁻),', 'normal 8 bis 16 mmol/l'], 'f') +
+          box('gross', 92, 278, 168, ['Lücke groß:', 'neue Säure'], 'k') + box('normal', 268, 278, 168, ['Lücke normal:', 'Cl⁻ ersetzt HCO₃⁻'], 'k') +
+          box('gross', 92, 342, 168, ['Ketoazidose, Laktat,', 'Urämie, Salicylat,', 'Methanol, Glykol'], 'f') +
+          box('normal', 268, 342, 168, ['Diarrhö, Pankreas-', 'fistel, Ureter ins', 'Kolon, RTA'], 'f') +
+          box('alb', 180, 412, 344, ['Albumin niedrig: Lücke scheinbar normal,', 'je 1 g/dl etwa 2,5 mmol/l dazurechnen'], 'k') +
+          box('k', 180, 480, 344, 'Mit K⁺ gerechnet: Normbereich 10 bis 20', 'f'); },
+      s: {
+        na: ['Natrium', 'Das vorherrschende Kation. Nicht gemessene Kationen wie Kalzium und Magnesium bleiben außen vor.'],
+        cl: ['Chlorid', 'Zusammen mit Bikarbonat das gemessene Anion.'],
+        hco: ['Bikarbonat', 'Fällt bei jeder metabolischen Azidose.'],
+        luecke: ['Anionenlücke', 'Rechnerische Differenz, in Wirklichkeit sind es nicht gemessene Anionen: Albumin, Phosphat, Sulfat, organische Säuren. Normal 8 bis 16 mmol/l.'],
+        gross: ['Große Lücke', 'Eine neue Säure kommt dazu. Ihr Anion ersetzt das Bikarbonat und wird nicht mitgemessen, die Lücke wächst. Merkhilfe MUDPILES: Methanol, Urämie, diabetische Ketoazidose, Paraldehyd, Infektion, Laktat, Ethylenglykol, Salicylat.'],
+        normal: ['Normale Lücke', 'Hier geht Bikarbonat verloren und Chlorid rückt nach: hyperchlorämische Azidose. Typisch bei Diarrhö, Pankreasfistel, Ureterimplantation ins Kolon, renal tubulärer Azidose und nach viel Kochsalzlösung.'],
+        alb: ['Albumin', 'Albumin ist das größte nicht gemessene Anion. Bei niedrigem Albumin, etwa auf der Intensivstation, kann eine echte Lücke normal aussehen. Je 1 g/dl unter 4,4 etwa 2,5 mmol/l addieren.'],
+        k: ['Mit oder ohne Kalium', 'Wird Kalium mitgerechnet, verschiebt sich der Normbereich auf etwa 10 bis 20 mmol/l. Das Labor gibt vor, welche Formel gilt.']
+      },
+      q: 'Formel, Normbereiche, Ursachen und Albuminkorrektur: Wikipedia Anion gap. Werte im Bild sind Beispielwerte.' },
+    { id: 'alkalose', t: 'Alkalose durch Magensaftverlust', sub: 'Von der Salzsäure zur Hypokaliämie', h: 520, start: 'hco',
+      svg: () => box('verlust', 180, 28, 344, 'Erbrechen oder Magensonde: HCl geht verloren') +
+        arr('verlust', [[180, 44], [180, 70]]) +
+        box('hco', 180, 94, 240, 'Bikarbonatüberschuss, BE positiv', 'z') +
+        arr('hco', [[88, 118], [88, 146]]) + arr('hco', [[272, 118], [272, 146]]) +
+        box('resp', 88, 176, 168, ['Kompensation:', 'Hypoventilation,', 'pCO₂ steigt']) +
+        box('ca', 272, 176, 168, ['Ca²⁺ bindet an', 'Albumin: ionisiertes', 'Ca²⁺ fällt'], 'k') +
+        box('kalium', 88, 256, 168, ['K⁺ in die Zelle:', 'Hypokaliämie'], 'k') + arr('kalium', [[88, 206], [88, 232]]) +
+        box('niere', 272, 256, 168, ['Niere tauscht K⁺', 'gegen H⁺: Alkalose', 'hält sich'], 'k') + arr('niere', [[272, 212], [272, 226]]) +
+        arr('kalium', [[172, 256], [188, 256]], { beide: true }) +
+        box('cl', 180, 334, 344, ['Dazu fehlen Chlorid und Volumen:', 'die Niere kann Bikarbonat nicht ausscheiden'], 'k') +
+        arr('cl', [[180, 358], [180, 386]]) +
+        box('ther', 180, 414, 344, ['Therapie: NaCl und KCl, selten HCl;', 'Ursache beheben'], 'z') +
+        box('para', 180, 480, 344, 'Paradoxe Azidurie trotz Alkalose', 'f'),
+      s: {
+        verlust: ['Verlust von Magensaft', 'Mit jedem Milliliter Magensaft gehen H⁺ und Cl⁻ verloren. Das Bikarbonat, das die Belegzelle im Gegenzug ins Blut abgibt, bleibt zurück.'],
+        hco: ['Metabolische Alkalose', 'Bikarbonat und Basenüberschuss steigen, der BE wird positiv. Erbrechen macht eine Alkalose, Durchfall dagegen eine Azidose.'],
+        resp: ['Respiratorische Kompensation', 'Die Atmung wird flacher, der pCO₂ steigt. Erwartet etwa 0,7 mmHg je mmol/l Bikarbonat über der Norm. Vollständig wird die Kompensation nicht, weil die Hypoxie begrenzt.'],
+        ca: ['Ionisiertes Kalzium', 'Bei hohem pH bindet Albumin mehr Kalzium. Das Gesamtkalzium bleibt gleich, das wirksame ionisierte fällt: Parästhesien, im Extrem Tetanie.'],
+        kalium: ['Hypokaliämie', 'Die Zellen geben H⁺ ab und nehmen K⁺ auf. Dazu kommt der renale Verlust. Faustregel: pH plus 0,1 bedeutet Kalium etwa minus 0,5 mmol/l.'],
+        niere: ['Die Niere hält die Alkalose fest', 'Bei Kaliummangel und Hyperaldosteronismus wird im Tubulus Natrium gegen H⁺ getauscht statt gegen K⁺. Die Alkalose bleibt bestehen, obwohl sie es nicht sollte.'],
+        cl: ['Chlorid und Volumen', 'Ohne Chlorid kann die Niere Bikarbonat nicht loswerden, denn sie scheidet Bikarbonat nur im Tausch gegen ein anderes Anion aus. Volumenmangel verstärkt das (Kontraktionsalkalose). Das ist die chloridsensible Form, erkennbar am niedrigen Urin-Chlorid.'],
+        ther: ['Therapie', 'Kochsalz füllt Volumen und Chlorid auf, Kaliumchlorid den Kaliummangel. Nur bei schwerer Alkalose Salzsäure oder Acetazolamid. Wichtig bleibt die Ursache, etwa die Magensonde.'],
+        para: ['Paradoxe Azidurie', 'Trotz alkalischem Blut wird saurer Urin ausgeschieden: Die Niere rettet lieber Natrium und Kalium und gibt dafür H⁺ ab.']
+      },
+      q: 'Ursachen, Kompensationsformel und chloridsensible Formen: Wikipedia Metabolic alkalosis. Therapie und paradoxe Azidurie: Buch und Fachwissen.' },
+    { id: 'digitalis', t: 'Digitalis und Na⁺/K⁺-Pumpe', sub: 'Wirkung, Rhythmus und warum Kalium und Kalzium zählen', h: 532, start: 'pumpe',
+      svg: () => g('zelle', '<rect class="lu" x="8" y="56" width="344" height="164" rx="16"/>', 'a') + txt('zelle', 344, 76, 'Herzmuskelzelle', 'end') +
+        box('digi', 92, 28, 168, 'Digoxin, Digitoxin', 'm') + arr('digi', [[92, 44], [92, 90]], { zu: true }) +
+        box('pumpe', 92, 122, 150, ['Na⁺/K⁺-Pumpe', 'gehemmt']) + arr('pumpe', [[92, 146], [92, 176]]) +
+        box('na', 92, 200, 150, 'Na⁺ innen ↑') +
+        arr('na', [[167, 200], [193, 200]]) + box('tausch', 272, 200, 150, ['Na⁺/Ca²⁺-Tauscher', 'bremst']) +
+        arr('tausch', [[272, 176], [272, 146]]) + box('ca', 272, 122, 150, 'Ca²⁺ innen ↑', 'z') +
+        arr('ca', [[272, 98], [272, 44]]) + box('kraft', 272, 28, 150, 'Kontraktilität ↑', 'z') +
+        box('vagus', 92, 250, 168, ['Vagal: AV-Knoten', 'langsamer'], 'z') + arr('vagus', [[92, 222], [92, 234]]) +
+        box('ekg', 272, 250, 168, ['EKG: PQ lang,', 'QT kurz, Mulde'], 'f') +
+        box('hypok', 92, 326, 168, ['Hypokaliämie:', 'mehr Wirkung,', 'mehr Toxizität'], 'k') +
+        box('calcium', 272, 326, 168, ['Kalzium i.v.:', 'Kontraktur,', 'stone heart'], 'k') +
+        box('diure', 92, 400, 168, ['Diuretika senken', 'K⁺ und Mg²⁺'], 'm') + arr('diure', [[92, 376], [92, 360]]) +
+        box('tox', 272, 400, 168, ['Toxisch: Übelkeit,', 'Sehstörung,', 'Arrhythmien'], 'k') +
+        box('anti', 180, 472, 344, ['Antidot: Digitalis-Antikörperfragmente;', 'enge therapeutische Breite'], 'z') +
+        box('ruhe', 180, 518, 344, 'Pumpe aus: Zelle quillt und depolarisiert langsam', 'f'),
+      s: {
+        pumpe: ['Na⁺/K⁺-ATPase', 'Sie schafft 3 Na⁺ hinaus und 2 K⁺ hinein und hält damit die Gradienten. Digitalis hemmt sie dosisabhängig. Kalium konkurriert um dieselbe Bindungsstelle.'],
+        digi: ['Digitalisglykoside', 'Digoxin wird renal ausgeschieden, Digitoxin überwiegend hepatisch. Die therapeutische Breite ist eng.'],
+        na: ['Natrium innen', 'Steigt, weil die Pumpe fehlt.'],
+        tausch: ['Na⁺/Ca²⁺-Austauscher', 'Er pumpt Kalzium normalerweise im Tausch gegen einströmendes Natrium hinaus. Ist der Natriumgradient kleiner, arbeitet er schlechter.'],
+        ca: ['Kalzium innen', 'Mehr Kalzium im sarkoplasmatischen Retikulum, mehr Freisetzung bei jedem Aktionspotenzial.'],
+        kraft: ['Kontraktilität', 'Positiv inotrop, ohne den O₂-Verbrauch stark zu steigern. Beim insuffizienten Herzen steigt das Schlagvolumen, die Frequenz sinkt.'],
+        vagus: ['Vagale Wirkung', 'Digitalis verstärkt den Vagotonus am AV-Knoten: langsamere Überleitung, längere Refraktärzeit. Deshalb wirkt es bei Vorhofflimmern mit schneller Überleitung.'],
+        ekg: ['EKG', 'Typisch sind muldenförmige ST-Senkung, kurzes QT und verlängertes PQ. Das zeigt nur die Wirkung, nicht die Überdosierung.'],
+        hypok: ['Kalium', 'Wenig Kalium bedeutet weniger Konkurrenz an der Pumpe: Die Glykosidwirkung und die Arrhythmiegefahr nehmen zu. Auch Magnesiummangel und Hyperkalzämie machen empfindlicher.'],
+        calcium: ['Kalzium intravenös', 'Beim digitalisierten Patienten kann ein Kalziumbolus das Myokard überfluten: Kontraktur, schlechte Compliance, bis zum Herzstillstand in Systole (stone heart).'],
+        diure: ['Diuretika', 'Schleifendiuretika und Thiazide senken Kalium und Magnesium und erhöhen so die Digitalistoxizität. Deshalb Kalium kontrollieren und ersetzen.'],
+        tox: ['Vergiftung', 'Übelkeit, Erbrechen, Farbsehstörungen, Verwirrtheit, dazu fast jede Rhythmusstörung. Typisch sind Bigeminus und Vorhoftachykardie mit Block. Bei Vergiftung steigt das Kalium im Serum.'],
+        anti: ['Antidot', 'Digitalis-Antikörperfragmente binden das Glykosid. Indiziert bei bedrohlichen Rhythmusstörungen oder hoher Hyperkaliämie.'],
+        ruhe: ['Membranpotenzial und Volumen', 'Fällt die Pumpe aus, laufen die Gradienten langsam leer: Die Zelle depolarisiert und nimmt Natrium und Wasser auf, sie quillt. Mehr Kalium außen depolarisiert ebenfalls.'],
+        zelle: ['Herzmuskelzelle', 'Gezeigt ist der Weg von der Pumpe bis zur Kontraktion.']
+      },
+      q: 'Mechanismus, EKG, Toxizität und Antidot: Wikipedia Digoxin. Stone heart, Magnesium und Pharmakokinetik: Buch und Fachwissen.' }
   ];
   const by = Object.fromEntries(BILDER.map(b => [b.id, b]));
   /* Zeichnung mit hervorgehobenem Schritt */
