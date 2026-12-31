@@ -67,6 +67,10 @@ const D = C.parse(TXT), H = 20000;
     C.grade(S, '1c', true, true, { today: H + 1 }); assert.ok(C.fertig(S.s['1c'])); C.grade(S, '1a', false, true, { today: H + 9 }); assert.ok(!C.fertig(S.s['1a']));
   });
   await t('Simulator-Stichwörter treffen nicht mitten im Wort', () => { const m = (M.SIMS || global.SIMS), h = s => m.filter(x => [x.re, x.rk].some(r => r && new RegExp(r, 'i').test(s))).map(x => x.id); for (const w of ['Sauerstoff', 'Wasserstoffionen', 'Stoffwechsel', 'Kapnoperitoneum', 'positiver endexspiratorischer Druck', 'CO2-Bindungskurve']) assert.deepEqual(h(w), [], w); assert.deepEqual(h('TOF-Ratio'), ['tof']); assert.deepEqual(h('die O2-Bindungskurve'), ['o2']); });
+  await t('Schaubilder', () => {
+    const B = require('../bilder.js'); for (const b of B.BILDER) { const s = B.zeichne(b.id, []), im = new Set([...s.matchAll(/data-e="([^"]*)"/g)].flatMap(x => x[1].split(' '))); assert.ok(b.s[b.start], b.id); assert.ok(b.q, b.id); assert.ok(!/NaN|undefined/.test(s), b.id); assert.deepEqual([...im].sort(), Object.keys(b.s).sort(), b.id); assert.ok(/class="e [^"]*an"/.test(s), b.id); }
+    const d = C.parse(TXT + '\n#BILDER\n1a pyruvat pdh,ldh\n2 pyruvat\n'); assert.deepEqual(d.bi['1a'], { b: 'pyruvat', k: ['pdh', 'ldh'] }); assert.equal(d.bi['2'].b, 'pyruvat');
+  });
   await t('Rundenplan', () => { const S = C.leer(); assert.equal(C.plan(D, S, H).length, 10); C.grade(S, '2a', false, true, { today: H - 1 }); C.grade(S, '2b', false, false, { today: H - 5 }); assert.deepEqual(C.plan(D, S, H).map(a => a.id).filter(x => x === '2a' || x === '2b'), ['2a', '2b']); assert.ok(!S.s[C.plan(D, S, H)[0].id], 'Neues zuerst'); S.c.buch = { v: 1, t: 1 }; assert.ok(!C.plan(D, S, H).some(a => a.q.n === 1)); assert.equal(C.plan(D, S, H, { qs: [D.q[0]] }).length, 5); });
   await t('Text', () => { assert.equal(C.chem('paCO2, HCO3, O2-Gabe, α2, H2-Blocker, O25'), 'paCO₂, HCO₃, O₂-Gabe, α₂, H2-Blocker, O25'); const s = 'CO2 H2CO3 N2O β1'; assert.equal(C.chem(s).length, s.length); });
   await t('Abgleich zweier Geräte mit Konflikt', async () => {

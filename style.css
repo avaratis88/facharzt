@@ -139,6 +139,17 @@ details.klapp>summary::after{content:" +"}details.klapp[open]>summary::after{con
 
 /* Simulatoren */
 .sim svg{width:100%;height:auto;display:block;background:var(--blatt);border-radius:10px;padding:6px}
+.bild{margin:16px 0 4px}.bild svg{width:100%;max-width:520px;height:auto;display:block;margin:0 auto;background:var(--blatt);border-radius:10px}
+.bild text{font:600 14px var(--f);fill:var(--tinte)}.bild .ft{font-size:13px;fill:var(--grau)}
+.bild .feld0{fill:none;stroke:var(--linie);stroke-width:1.5;stroke-dasharray:4 4}
+.bild .e{cursor:pointer}.bild .b rect{fill:var(--blau-w);stroke:var(--blau);stroke-width:1.4}
+.bild .z rect{fill:var(--gut-w);stroke:var(--gut);stroke-width:1.4}.bild .m rect{fill:var(--weg-w);stroke:var(--weg);stroke-width:1.4}
+.bild .f rect{fill:var(--blatt);stroke:none}.bild .f text{font-weight:500}
+.bild .li{fill:none;stroke:var(--grau);stroke-width:2;stroke-linejoin:round}.bild .ge{stroke-dasharray:5 4}.bild .sp{fill:var(--grau)}
+.bild .h .li,.bild .h .q{stroke:var(--weg)}.bild .q{stroke-width:3.5;fill:none}
+.bild .e.an rect{fill:var(--etikett);stroke:var(--etikett-k);stroke-width:2.5}.bild .e.an.b text,.bild .e.an.z text,.bild .e.an.m text,.bild .e.an.f rect+text{fill:var(--etikett-t);font-weight:700}
+.bild .e.an.f text{font-weight:800}.bild .e.an .li,.bild .e.an .q{stroke:var(--etikett-k);stroke-width:4}.bild .e.an .sp{fill:var(--etikett-k)}
+.btext{margin:10px 0 6px}.bild small{color:var(--grau);font-size:14px;line-height:1.35;display:block}
 .sim .gr{stroke:var(--raster);stroke-width:1}
 .sim .tk{font:500 13px var(--f);fill:var(--grau)}.sim .ax{font:600 13.5px var(--f);fill:var(--grau)}.sim .lb{font:700 15px var(--f);fill:var(--tinte)}
 .sim .cu{fill:none;stroke:var(--blau);stroke-width:3;stroke-linejoin:round}

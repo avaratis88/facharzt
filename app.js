@@ -53,11 +53,15 @@
   const rx = {}; const hat = (re, s) => re && (rx[re] || (rx[re] = new RegExp(re, 'i'))).test(s);
   // Zuordnung: erst die Frage, dann die Aussage; der Kommentar nur über die engeren Stichwörter rk. rn schließt aus.
   const passend = a => { const f = a.q.t, s = f + ' ' + a.t, sim = SIMS.filter(x => !hat(x.rn, s)); return { sim: sim.find(x => hat(x.re, f)) || sim.find(x => hat(x.re, s)) || sim.find(x => hat(x.rk, a.c)), pa: D.pa.find(x => hat(x.re, f)) || D.pa.find(x => hat(x.re, s)) }; };
-  const helfer = a => { const p = passend(a); return (p.sim ? `<button class="kn" data-sim="${p.sim.id}">${I('visuell')} ${T(p.sim.t)}</button>` : '') + (p.pa ? `<button class="kn" data-paar="${p.pa.id}">${T(p.pa.a)} oder ${T(p.pa.b)}?</button>` : ''); };
+  const helfer = (a, mitBild) => { const p = passend(a), z = mitBild && bildVon(a); return (z ? `<button class="kn" data-schau="${z.b}" data-k="${esc(z.k.join(' '))}">${I('visuell')} Schaubild: ${T(Bild.by[z.b].t)}</button>` : '') + (p.sim ? `<button class="kn" data-sim="${p.sim.id}">${I('visuell')} ${T(p.sim.t)}</button>` : '') + (p.pa ? `<button class="kn" data-paar="${p.pa.id}">${T(p.pa.a)} oder ${T(p.pa.b)}?</button>` : ''); };
   const absVon = q => D.abs[q.s];
   // „Siehe Antwort a“ steht im Buch neben a, hier nicht: Text dazuholen
   const siehe = a => { const m = (a.c || '').match(/^Siehe Antwort ([a-e])\b/), b = m && a.q.a.find(x => x.k === m[1]); return b ? `<div class="siehe"><small>Antwort ${b.k}: ${T(b.t)}</small>${komm(b)}</div>` : ''; };
   const andere = a => `<details class="klapp andere"><summary>Die anderen ${a.q.a.length - 1} Antworten mit Erklärung</summary>${a.q.a.filter(x => x !== a).map(x => `<div class="aus"><div class="t"><b>${x.k}</b><p lang="de">${T(x.t)}</p>${stern(x.id, 'Aussage')}</div><div class="erkl">${wf(x.r)}${note(x)}${komm(x)}</div></div>`).join('')}</details>`;
+  // Schaubild zur Aussage, fest zugeordnet in der Inhaltsdatei
+  const bildVon = a => { const z = D.bi[a.id] || D.bi[a.q.n]; return z && Bild.by[z.b] ? z : null; };
+  const bildInnen = (id, k) => { const b = Bild.by[id], x = b.s[k[0]] || b.s[b.start]; return `<p class="btext" role="status"><b>${T(x[0])}.</b> ${T(x[1])}</p>`; };
+  const bild = (id, k = []) => { const b = Bild.by[id], n = k.filter(x => b.s[x]), an = n.length ? n : [b.start]; return `<figure class="bild" data-bild="${id}" data-an="${esc(an.join(' '))}">${Bild.zeichne(id, an)}${bildInnen(id, an)}<small>Schaubild: ${T(b.t)}. Kästen und Pfeile antippen. Eigene Zeichnung (KI), geprüft an: ${T(b.q)}</small></figure>`; };
   const wf = r => `<span class="wf ${r ? 'r' : 'f'}">${r ? 'Richtig.' : 'Falsch.'}</span>`;
 
   /* ---------- Bereiche ---------- */
@@ -114,8 +118,8 @@
   const frZeile = q => `<button class="zeile" data-q="${q.n}"><span><b>${T(q.t)}</b><small>Frage ${q.n}, Seite ${q.p}, ${T(absVon(q).t)}</small></span>${I('pf', 'pfeil')}</button>`;
 
   function vVisuell() {
-    app.innerHTML = `<div class="kopf"><h1>Visuell</h1></div><div class="seg"><button data-vis="sim" aria-pressed="${vis === 'sim'}">Simulatoren</button><button data-vis="paar" aria-pressed="${vis === 'paar'}">Verwechslungspaare</button></div>` +
-      (vis === 'sim' ? SIMS.map(s => `<button class="zeile" data-sim="${s.id}"><span><b>${T(s.t)}</b><small>${T(s.sub)}</small></span><span class="leise" style="flex:none">${s.ta.filter((_, i) => S.c['a-' + s.id + i]).length}/${s.ta.length}</span>${I('pf', 'pfeil')}</button>`).join('') + '<p class="quelle">Eigene Modelle dieser App, nicht aus dem Buch. Die Zahl rechts zeigt gelöste Aufgaben.</p>'
+    app.innerHTML = `<div class="kopf"><h1>Visuell</h1></div><div class="seg"><button data-vis="sim" aria-pressed="${vis === 'sim'}">Simulatoren</button><button data-vis="bild" aria-pressed="${vis === 'bild'}">Schaubilder</button><button data-vis="paar" aria-pressed="${vis === 'paar'}">Paare</button></div>` +
+      (vis === 'bild' ? BILDER.map(b => `<button class="zeile" data-schau="${b.id}"><span><b>${T(b.t)}</b><small>${T(b.sub)}</small></span>${I('pf', 'pfeil')}</button>`).join('') + '<p class="quelle">Eigene Zeichnungen (KI), nicht aus dem Buch. Die Quellen stehen unter jedem Bild.</p>' : vis === 'sim' ? SIMS.map(s => `<button class="zeile" data-sim="${s.id}"><span><b>${T(s.t)}</b><small>${T(s.sub)}</small></span><span class="leise" style="flex:none">${s.ta.filter((_, i) => S.c['a-' + s.id + i]).length}/${s.ta.length}</span>${I('pf', 'pfeil')}</button>`).join('') + '<p class="quelle">Eigene Modelle dieser App, nicht aus dem Buch. Die Zahl rechts zeigt gelöste Aufgaben.</p>'
         : (D.pa.length ? `<button class="etikett" data-pquiz style="margin-bottom:18px">Zuordnen üben<small>10 Merkmale aus allen Paaren</small></button>` + D.pa.map(p => `<button class="zeile" data-paar="${p.id}"><span><b>${T(p.a)}</b><small>oder ${T(p.b)}</small></span>${I('pf', 'pfeil')}</button>`).join('') + '<p class="quelle">Mit KI aus Lehrbuchwissen erstellt, nicht aus dem Buch und nicht fachlich gegengelesen.</p>' : '<p>In deiner Inhaltsdatei sind keine Paare.</p>'));
   }
 
@@ -170,7 +174,7 @@
   }
   const antwortText = ({ a, ok, sure, anders }, klein) => `<p class="stamm">${T(a.q.t)}</p><p class="aussage" lang="de" style="font-size:21px">${T(a.t)}</p>
       <div class="urteil ${ok ? 'gut' : 'weg'}" role="status">${I(ok ? 'ja' : 'nein')}<div>${anders ? 'Anders als im Buch, zählt nicht als Fehler.' : ok ? (sure ? 'Stimmt.' : 'Richtig geraten.') : (sure ? 'Sicher, aber falsch.' : 'Daneben.')} ${anders ? 'Buchlösung: ' : 'Die Aussage ist '}${a.r ? 'richtig' : 'falsch'}.<small>${klein}</small></div></div>
-      ${note(a)}${komm(a)}${siehe(a)}`;
+      ${note(a)}${komm(a)}${siehe(a)}${bildVon(a) ? bild(bildVon(a).b, bildVon(a).k) : ''}`;
   function zeigAntwort(x) {
     const a = x.a;
     rahmen(`${antwortText(x, x.wann)}
@@ -200,7 +204,7 @@
   function frage(n) {
     const q = D.q.find(q => q.n === n), i = D.q.indexOf(q);
     auf(`<p class="leise" style="margin:0 0 4px">Frage ${q.n}, Seite ${q.p}, ${T(absVon(q).t)}</p><div style="display:flex;gap:10px"><h1 style="flex:1;font-size:25px" lang="de">${T(q.t)}</h1>${stern(q.n, 'Frage')}</div><div class="reihe" style="margin:16px 0"><button class="kn blau" data-qlern="${q.n}">Diese Frage lernen</button><button class="kn" data-alleauf>Alle Erklärungen zeigen</button></div>
-      ${q.a.map(a => `<div class="aus"><div class="t"><b>${a.k}</b><p lang="de">${T(a.t)}</p>${stern(a.id, 'Aussage')}</div><details class="klapp" style="border:0;margin-left:26px" ${marken(a.id).length ? 'open' : ''}><summary>Antwort</summary>${note(a)}${wf(a.r)} ${komm(a)}<div class="werk">${helfer(a)}</div></details></div>`).join('')}
+      ${q.a.map(a => `<div class="aus"><div class="t"><b>${a.k}</b><p lang="de">${T(a.t)}</p>${stern(a.id, 'Aussage')}</div><details class="klapp" style="border:0;margin-left:26px" ${marken(a.id).length ? 'open' : ''}><summary>Antwort</summary>${note(a)}${wf(a.r)} ${komm(a)}<div class="werk">${helfer(a, true)}</div></details></div>`).join('')}
       <div class="reihe">${i > 0 ? `<button class="kn" data-q="${D.q[i - 1].n}">Frage ${D.q[i - 1].n}</button>` : ''}${i < D.q.length - 1 ? `<button class="kn" data-q="${D.q[i + 1].n}">Frage ${D.q[i + 1].n}</button>` : ''}</div>`);
   }
   function studie(id) { const s = D.st.find(s => s.id === id); auf(`<h1 style="font-size:25px" lang="de">${T(s.t)}</h1>${s.n ? `<p class="leise" style="margin-top:8px">${esc(s.n)}</p>` : ''}<p class="merk" style="margin-top:16px">${T(s.fazit)}</p><h2>Zusammenfassung (englisch)</h2><p lang="en">${esc(s.txt)}</p><p class="quelle">${esc(s.zit)}</p>`); }
@@ -312,6 +316,11 @@
   });
 
   /* ---------- Bedienung ---------- */
+  // Schritt im Schaubild antippen
+  document.addEventListener('click', ev => {
+    const e = ev.target.closest('[data-e]'), f = e && e.closest('[data-bild]'); if (!f) return; const id = f.dataset.bild, k = e.dataset.e.split(' ').filter(x => Bild.by[id].s[x]); if (!k.length) return;
+    f.querySelectorAll('[data-e]').forEach(x => x.classList.toggle('an', x.dataset.e.split(' ').includes(k[0]))); f.querySelector('.btext').outerHTML = bildInnen(id, k);
+  });
   document.addEventListener('click', async ev => {
     const b = ev.target.closest('button,mark[data-mk]'); if (!b || b.id === 'mkb') return; const d = b.dataset, has = k => k in d;
     if (has('mk')) { if (!getSelection().isCollapsed) return; const h = S.h[d.mk]; S.h[d.mk] = { ...h, del: 1, t: Date.now() }; save(); neuKomm(h.a); return toast('Markierung entfernt'); }
@@ -348,6 +357,7 @@
     if (has('squiz')) return simQuiz(+d.squiz);
     if (has('sant')) { sim.quiz.ant = +d.sant; return simBau(); }
     if (has('paar')) return paar(d.paar);
+    if (has('schau')) { const x = Bild.by[d.schau]; return auf(`<h1 style="font-size:26px">${T(x.t)}</h1>${bild(x.id, (d.k || '').split(' ').filter(Boolean))}`); }
     if (has('pquiz')) return pquiz(d.pquiz);
     if (has('pant')) { PQ.ant = +d.pant; if (PQ.ant === PQ.l[PQ.i].s) PQ.ok++; return pq(); }
     if (has('pnext')) { PQ.i++; PQ.ant = null; return pq(); }

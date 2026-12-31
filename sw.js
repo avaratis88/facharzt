@@ -1,5 +1,5 @@
-const CACHE = 'fa-v5';
-const FILES = ['./', './index.html', './style.css', './core.js', './sims.js', './sync.js', './app.js', './manifest.json', './fonts/atkinson-next.woff2', './icon-180.png', './icon-192.png', './icon-512.png', './icon-maskable.png'];
+const CACHE = 'fa-v6';
+const FILES = ['./', './index.html', './style.css', './core.js', './sims.js', './bilder.js', './sync.js', './app.js', './manifest.json', './fonts/atkinson-next.woff2', './icon-180.png', './icon-192.png', './icon-512.png', './icon-maskable.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('fa-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 // Nur eigene Dateien, alle aus derselben Fassung. Anfragen an GitHub gehen nie durch den Cache.
