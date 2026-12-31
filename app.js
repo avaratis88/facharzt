@@ -133,13 +133,24 @@
   let R = null, uhr = 0;
   function runde(titel, liste, o = {}) {
     if (!liste.length) return toast('Hier ist gerade nichts zu lernen.');
-    R = { titel, q: liste.slice(), i: 0, log: [], min: o.min || 0, rest: (o.min || 0) * 60, wdh: {}, z: 'frage', t0: Date.now() };
+    R = { titel, q: liste.slice(), i: 0, log: [], hist: [], blick: null, gez: false, min: o.min || 0, rest: (o.min || 0) * 60, wdh: {}, z: 'frage', t0: Date.now() };
     lern.hidden = false; document.body.style.overflow = 'hidden'; karte();
-    clearInterval(uhr); if (R.min) uhr = setInterval(() => { if (document.hidden || !R || R.z === 'ende') return; R.rest = Math.max(0, R.rest - 1); const z = $('#zeit'), l = $('#lauf'); if (z) z.textContent = mmss(R.rest); if (l) l.style.width = 100 * (1 - R.rest / (R.min * 60)) + '%'; }, 1000);
+    clearInterval(uhr); if (R.min) uhr = setInterval(() => { if (document.hidden || !R || R.z === 'ende' || R.blick != null) return; R.rest = Math.max(0, R.rest - 1); const z = $('#zeit'), l = $('#lauf'); if (z) z.textContent = mmss(R.rest); if (l) l.style.width = 100 * (1 - R.rest / (R.min * 60)) + '%'; }, 1000);
   }
   const mmss = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
   const rahmen = (mitte, unten, kopf) => { lern.innerHTML = `<div class="innen"><div class="oben">${kopf}</div><div class="karte">${mitte}</div><div class="unten">${unten}</div></div>`; lern.scrollTop = 0; };
-  const rkopf = () => `<div class="kopf"><button class="rund" data-ende aria-label="Runde beenden">${I('zu')}</button><span>${T(R.titel)}</span><span class="zeit" id="zeit" style="flex:none">${R.min ? mmss(R.rest) : (R.i + 1) + '/' + R.q.length}</span></div><div class="lauf"><i id="lauf" style="width:${R.min ? 100 * (1 - R.rest / (R.min * 60)) : 100 * R.i / R.q.length}%"></i></div>`;
+  // Rückblick: nur ansehen, die Wertung bleibt. davor = Zahl der Karten vor der aktuellen
+  const davor = () => R.hist.length - (R.z === 'antwort' ? 1 : 0);
+  const rueck = () => davor() > 0 ? `<button class="rund" data-blick="-1" aria-label="Vorige Karte ansehen"><span class="umk">${I('pf')}</span></button>` : '';
+  function blick(schritt) {
+    const n = davor(), i = (R.blick == null ? n : R.blick) + schritt; if (i < 0) return;
+    if (i >= n) { R.blick = null; return R.z === 'ende' ? ende() : R.z === 'antwort' ? zeigAntwort(R.hist[n]) : karte(); }
+    R.blick = i; const x = R.hist[i];
+    rahmen(antwortText(x, `Deine Antwort: ${x.v[0] === '1' ? 'richtig' : 'falsch'}, ${x.sure ? 'sicher' : 'geraten'}.`) + `<div class="werk">${helfer(x.a)}</div><div class="werk">${stern(x.a.id, 'Aussage')}<button class="kn text" data-q="${x.a.q.n}">Ganze Frage</button></div>${andere(x.a)}`,
+      `<div class="reihe" style="margin:0"><button class="kn" data-blick="-1" ${i ? '' : 'disabled'}>Zurück</button><button class="kn blau" data-blick="1">${i === n - 1 ? 'Weiterlernen' : 'Weiter'}</button></div>`,
+      `<div class="kopf"><button class="rund" data-ende aria-label="Runde beenden">${I('zu')}</button><span>Rückblick, Karte ${i + 1} von ${n}</span><span style="flex:none;width:44px"></span></div>`);
+  }
+  const rkopf = () => `<div class="kopf"><button class="rund" data-ende aria-label="Runde beenden">${I('zu')}</button>${rueck()}<span>${T(R.titel)}</span><span class="zeit" id="zeit" style="flex:none">${R.min ? mmss(R.rest) : (R.i + 1) + '/' + R.q.length}</span></div><div class="lauf"><i id="lauf" style="width:${R.min ? 100 * (1 - R.rest / (R.min * 60)) : 100 * R.i / R.q.length}%"></i></div>`;
   function karte() {
     const a = R.q[R.i], w = R.wdh[a.id];
     R.z = 'frage';
@@ -150,14 +161,18 @@
     const a = R.q[R.i], buchOk = (v[0] === '1') === a.r, anders = strittig(a) && !buchOk, ok = buchOk || anders, sure = v[1] === 's', h = heute();
     R.vor = { s: S.s[a.id], d: JSON.stringify(S.d), q: R.q.slice(), w: { ...R.wdh } };
     const rep = !!R.wdh[a.id], r = C.grade(S, a.id, ok, sure, { rep }); C.count(S, dev, h, ok);
-    R.log.push({ a, ok, sure, rep });
+    const x = { a, ok, sure, rep, v, anders }; R.log.push(x); R.hist.push(x);
     if (!ok && (R.wdh[a.id] || 0) < 2) { R.wdh[a.id] = (R.wdh[a.id] || 0) + 1; R.q.splice(Math.min(R.q.length, R.i + (sure ? 4 : 7)), 0, a); }
     save(); R.z = 'antwort';
     const tage = r.due - h, wann = C.fertig(r) ? 'Sicher gewusst, kommt nicht mehr von selbst.' : !ok ? 'Kommt gleich noch einmal und morgen wieder.' : tage === 1 ? 'Kommt morgen wieder.' : `Kommt in ${tage} Tagen wieder.`;
-    const t = anders ? 'Anders als im Buch, zählt nicht als Fehler.' : ok ? (sure ? 'Stimmt.' : 'Richtig geraten.') : (sure ? 'Sicher, aber falsch.' : 'Daneben.');
-    rahmen(`<p class="stamm">${T(a.q.t)}</p><p class="aussage" lang="de" style="font-size:21px">${T(a.t)}</p>
-      <div class="urteil ${ok ? 'gut' : 'weg'}" role="status">${I(ok ? 'ja' : 'nein')}<div>${t} ${anders ? 'Buchlösung' : 'Die Aussage ist'}${anders ? ': ' : ' '}${a.r ? 'richtig' : 'falsch'}.<small>${wann}</small></div></div>
-      ${note(a)}${komm(a)}${siehe(a)}
+    x.wann = wann; zeigAntwort(x);
+  }
+  const antwortText = ({ a, ok, sure, anders }, klein) => `<p class="stamm">${T(a.q.t)}</p><p class="aussage" lang="de" style="font-size:21px">${T(a.t)}</p>
+      <div class="urteil ${ok ? 'gut' : 'weg'}" role="status">${I(ok ? 'ja' : 'nein')}<div>${anders ? 'Anders als im Buch, zählt nicht als Fehler.' : ok ? (sure ? 'Stimmt.' : 'Richtig geraten.') : (sure ? 'Sicher, aber falsch.' : 'Daneben.')} ${anders ? 'Buchlösung: ' : 'Die Aussage ist '}${a.r ? 'richtig' : 'falsch'}.<small>${klein}</small></div></div>
+      ${note(a)}${komm(a)}${siehe(a)}`;
+  function zeigAntwort(x) {
+    const a = x.a;
+    rahmen(`${antwortText(x, x.wann)}
       <div class="werk">${helfer(a)}</div><div class="werk">${stern(a.id, 'Aussage')}<button class="kn text" data-q="${a.q.n}">Ganze Frage</button><button class="kn text" data-zurueck>Vertippt</button></div>${andere(a)}`,
       `<button class="kn blau breit" data-next style="min-height:56px;font-size:20px">Weiter</button>`, rkopf());
     $('[data-next]').focus({ preventScroll: true });
@@ -165,14 +180,13 @@
   function next() { R.i++; if (R.i >= R.q.length || (R.min && R.rest <= 0)) return ende(); karte(); }
   function ende() {
     if (!R || !R.log.length) return schliessen();
-    R.z = 'ende'; const e = R.log.filter(x => !x.rep), ok = e.filter(x => x.ok).length, w = [...new Map(e.filter(x => !x.ok).map(x => [x.a.id, x])).values()], h = heute();
-    if (R.min && R.rest <= 0 || R.i >= R.q.length) C.count(S, dev, h, true, true);
-    save(); syncNow();
+    R.z = 'ende'; R.blick = null; const e = R.log.filter(x => !x.rep), ok = e.filter(x => x.ok).length, w = [...new Map(e.filter(x => !x.ok).map(x => [x.a.id, x])).values()], h = heute();
+    if (!R.gez) { R.gez = true; if (R.min && R.rest <= 0 || R.i >= R.q.length) C.count(S, dev, h, true, true); save(); syncNow(); }
     const mor = D.q.reduce((n, q) => n + q.a.filter(a => S.s[a.id] && !C.fertig(S.s[a.id]) && S.s[a.id].due <= h + 1).length, 0), se = C.streak(S, h);
     rahmen(`<p class="gross">${ok} von ${e.length}</p><p>beim ersten Anlauf richtig</p><div class="spur" aria-hidden="true">${e.map(x => `<i class="${x.ok ? '' : 'f'}">${x.ok ? '✓' : '✕'}</i>`).join('')}</div>
       <p>${se > 0 ? (se === 1 ? 'Der erste Lerntag steht.' : `${se} Lerntage in Folge.`) + ' ' : ''}${mor ? `Bis morgen sind ${mor} ${mor === 1 ? 'Aussage' : 'Aussagen'} zur Wiederholung dran.` : 'Morgen ist nichts fällig.'}</p>
       ${w.length ? '<h2>Noch offen</h2>' + w.map(x => `<button class="zeile" data-q="${x.a.q.n}"><span><b>${T(x.a.t)}</b><small>${x.sure ? 'Sicher, aber falsch. ' : ''}${T(x.a.q.t)}</small></span>${I('pf', 'pfeil')}</button>`).join('') : ''}`,
-      `<div class="reihe" style="margin:0">${R.i < R.q.length ? '<button class="kn" data-mehr>Ohne Uhr weiter</button>' : ''}<button class="kn blau" data-fertig>Fertig</button></div>`, `<div class="kopf"><span style="text-align:left;font-weight:700;color:var(--tinte)">${T(R.titel)}</span></div>`);
+      `<div class="reihe" style="margin:0">${R.i < R.q.length ? '<button class="kn" data-mehr>Ohne Uhr weiter</button>' : ''}<button class="kn blau" data-fertig>Fertig</button></div>`, `<div class="kopf"><span style="text-align:left;font-weight:700;color:var(--tinte)">${T(R.titel)}</span>${rueck()}</div>`);
   }
   function schliessen() { clearInterval(uhr); R = null; lern.hidden = true; lern.innerHTML = ''; document.body.style.overflow = ''; render(); }
 
@@ -311,9 +325,10 @@
     if (has('sternlern')) { const ids = new Set(); for (const k in S.m) if (gemerkt(k)) { if (D.byId[k]) ids.add(k); else (D.q.find(q => q.n === +k) || { a: [] }).a.forEach(a => ids.add(a.id)); } for (const h of Object.values(S.h)) if (!h.del && D.byId[h.a]) ids.add(h.a); return runde('Gemerktes', C.shuffle([...ids].map(i => D.byId[i]))); }
     if (has('ant')) return antwort(d.ant);
     if (has('next')) return next();
-    if (has('zurueck')) { const a = R.q[R.i]; if (R.vor.s) S.s[a.id] = R.vor.s; else delete S.s[a.id]; S.d = JSON.parse(R.vor.d); R.q = R.vor.q; R.wdh = R.vor.w; R.log.pop(); save(); return karte(); }
+    if (has('blick')) return blick(+d.blick);
+    if (has('zurueck')) { const a = R.q[R.i]; if (R.vor.s) S.s[a.id] = R.vor.s; else delete S.s[a.id]; S.d = JSON.parse(R.vor.d); R.q = R.vor.q; R.wdh = R.vor.w; R.log.pop(); R.hist.pop(); save(); return karte(); }
     if (has('ende')) return ende();
-    if (has('mehr')) { R.min = 0; clearInterval(uhr); R.log = []; return karte(); }
+    if (has('mehr')) { R.min = 0; clearInterval(uhr); R.log = []; R.gez = false; return karte(); }
     if (has('fertig')) return schliessen();
     if (has('qlern')) { const q = D.q.find(q => q.n === +d.qlern); if (R || E && !lern.hidden) return toast('Beende zuerst die laufende Runde.'); zu(); return runde('Frage ' + q.n, q.a.slice()); }
     if (has('q')) return frage(+d.q);

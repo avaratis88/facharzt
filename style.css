@@ -122,6 +122,7 @@ details.klapp>summary::after{content:" +"}details.klapp[open]>summary::after{con
 .pad button{border-radius:12px;border:2px solid var(--blau);min-height:60px;font-weight:700;font-size:20px;line-height:1.15;background:var(--blau);color:var(--blau-t);padding:6px}
 .pad button small{display:block;font-weight:500;font-size:16px}
 .pad button.ger{background:var(--blatt);color:var(--blau);min-height:54px;font-size:18px}
+.umk{display:flex;transform:scaleX(-1)}
 .erkl{margin-left:26px}.andere{margin-top:14px}.andere>summary{font-size:18px;padding:13px 0}
 .siehe{border-left:3px solid var(--linie);padding-left:14px;margin-top:10px}.siehe small{color:var(--grau)}
 .werk{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:12px}
