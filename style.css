@@ -151,6 +151,12 @@ details.klapp>summary::after{content:" +"}details.klapp[open]>summary::after{con
 .bild .e.an rect{fill:var(--etikett);stroke:var(--etikett-k);stroke-width:2.5}.bild .e.an.b text,.bild .e.an.z text,.bild .e.an.m text,.bild .e.an.f rect+text{fill:var(--etikett-t);font-weight:700}
 .bild .e.an.f text{font-weight:800}.bild .e.an .li,.bild .e.an .q{stroke:var(--etikett-k);stroke-width:4}.bild .e.an .sp{fill:var(--etikett-k)}
 .bild .ro{stroke-linecap:square;stroke-width:9;stroke:var(--blau)}.bild .ro2{stroke-width:4;stroke:var(--blau)}.bild .e.an .ro{stroke-width:11}
+.bild .r rect{fill:var(--blatt);stroke:var(--linie);stroke-width:1.2}.bild .r .pf{font-size:17px}.bild .au{fill:var(--weg)}.bild .ab{fill:var(--blau)}.bild .e.an.r text{fill:var(--etikett-t)}
+.bild .kv{stroke:var(--blau);stroke-width:2.6}.bild .ek{stroke-width:1.8}.bild .gr{stroke:var(--raster);stroke-width:1;fill:none}.bild .gr2 text{font-size:19px;font-weight:750}
+.bild .lung,.bild .wand{fill:none;stroke:var(--grau);stroke-width:2.2}.bild .lu{fill:var(--blau-w);stroke:var(--blau);stroke-width:1.6}.bild .e.an .lu{stroke:var(--etikett-k);stroke-width:3.5}.bild .e.an rect.lu{fill:var(--blau-w)}
+.bild .alv{fill:var(--gut-w);stroke:var(--gut);stroke-width:1.8}.bild .gef{fill:none;stroke:var(--weg);stroke-width:2.4}.bild .e.an .alv{fill:var(--etikett);stroke:var(--etikett-k)}
+.bild .vb,.bild .qb{stroke:var(--gut);stroke-width:8}.bild .qb{stroke:var(--weg)}.bild .e.an .vb{stroke:var(--gut);stroke-width:11}.bild .e.an .qb{stroke:var(--weg);stroke-width:11}
+.bild .ro3{stroke:var(--blau);stroke-width:3}.bild .dick{fill:none;stroke:var(--blau);stroke-width:9}.bild .enge{fill:none;stroke:var(--weg);stroke-width:2.6}.bild .e.an .dick{stroke:var(--etikett-k)}.bild .e.an .enge,.bild .e.an .wand{stroke:var(--etikett-k);stroke-width:4.5}
 .btext{margin:10px 0 6px}.bild small{color:var(--grau);font-size:14px;line-height:1.35;display:block}
 .sim .gr{stroke:var(--raster);stroke-width:1}
 .sim .tk{font:500 13px var(--f);fill:var(--grau)}.sim .ax{font:600 13.5px var(--f);fill:var(--grau)}.sim .lb{font:700 15px var(--f);fill:var(--tinte)}

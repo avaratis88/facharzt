@@ -110,7 +110,57 @@
     co2: s => cl(1 + 0.03 * (s.c - 40), .4, 2.2)
   };
 
+  /* 8 Klappenfehler: linkes Herz als zeitabhängige Elastanz, Vorhof, Aorta mit Windkessel */
+  const KF = ['Aortenstenose', 'Aorteninsuffizienz', 'Mitralstenose', 'Mitralinsuffizienz'];
+  const kl = {
+    mem: {},
+    lauf(s) {
+      const id = [s.k, s.g, s.f, s.r, s.v].join(); if (kl.mem[id]) return kl.mem[id];
+      const x = s.g / 100, k = s.k, mix = (a, b) => a + (b - a) * x, inv = (a, b) => 1 / Math.sqrt((1 - x) / (a * a) + x / (b * b));
+      const Aa = k === 0 ? inv(4, .7) : 4, Am = k === 2 ? inv(5, .75) : 5, La = k === 1 ? .32 * x : 0, Lm = k === 3 ? .4 * x : 0;
+      const gross = k === 1 ? mix(1, 1.6) : k === 3 ? mix(1, 1.3) : 1, steif = k === 0 ? mix(1, 1.35) : 1;
+      const Ees = (k === 0 ? mix(2.3, 2.7) : 2.3) / (k === 1 ? mix(1, 1.45) : k === 3 ? mix(1, 1.05) : 1), V0 = 8 * gross, B = .0265 * steif / gross, A = .45, C = 1.5, R = 1.05 * s.r / 100, gef = k === 3 ? mix(1, 1.8) : k === 2 ? mix(1, 1.4) : 1;
+      const Pq = 21 * s.v / 100 * (k === 2 ? mix(1, 1.45) : k === 0 ? mix(1, 1.2) : k === 3 ? mix(1, 1.25) : k === 1 ? mix(1, 1.1) : 1), T = 60 / s.f, Ts = .16 + .17 * Math.sqrt(T), dt = .0004;
+      const fl = (a, d) => 44.3 * a * d / Math.sqrt(Math.abs(d) + .5), e = u => u < Ts ? .5 - .5 * Math.cos(Math.PI * u / Ts) : u < Ts * 1.45 ? .5 + .5 * Math.cos(Math.PI * (u - Ts) / (Ts * .45)) : 0, av = T - .13;
+      let V = 120 * gross, L = 60 * gef, P = 90, o, n = Math.round(T / dt), schl = Math.max(14, Math.ceil(12 / T));
+      for (let b = 0; b < schl; b++) {
+        o = { p: [], vmax: 0, vmin: 1e9, pmax: 0, sys: 0, dia: 1e9, map: 0, lap: 0, vor: 0, rueck: 0, grad: 0, gn: 0 };
+        for (let i = 0; i < n; i++) {
+          const u = i * dt, a = e(u), pv = a * Ees * (V - V0) + (1 - a) * A * (Math.exp(B * (V - V0)) - 1), w = u > av ? Math.sin(Math.PI * (u - av) / .13) : 0, pl = .16 / gef * (L - 8) + w * .09 * L / gef;
+          const d = pv - P, qa = d > 0 ? fl(Aa, d) : fl(La, d), m = pl - pv, qm = m > 0 ? fl(Am, m) : fl(Lm, m), qp = (Pq - pl) / .14, qs = (P - 5) / R;
+          V += (qm - qa) * dt; L += (qp - qm) * dt; P += (qa - qs) / C * dt;
+          if (V > o.vmax) o.vmax = V; if (V < o.vmin) o.vmin = V; if (pv > o.pmax) o.pmax = pv; if (P > o.sys) o.sys = P; if (P < o.dia) o.dia = P;
+          o.map += P / n; o.lap += pl / n; o.vor += qs * dt; if (k === 1 && qa < 0) o.rueck -= qa * dt; if (k === 3 && qm < 0) o.rueck -= qm * dt;
+          if (i === 0) o.edp = pv; if (d > 0 && qa > 20) { o.grad += d; o.gn++; } if (i % 12 === 0) o.p.push([V, pv]);
+        }
+      }
+      o.grad = o.gn ? o.grad / o.gn : 0; o.hzv = o.vor * s.f / 1000; o.rf = o.rueck / (o.rueck + o.vor); return kl.mem[id] = o;
+    }
+  };
+
   root.SIMS = [
+    { id: 'kl', t: 'Klappenfehler', sub: 'Druck-Volumen-Schleife bei Stenose und Insuffizienz', re: 'Aorten(klappen)?stenose|Aorten(klappen)?insuffizienz|Mitral(klappen)?stenose|Mitral(klappen)?insuffizienz',
+      init: { k: 0, g: 80, f: 70, r: 100, v: 100 }, seg: ['k', ['AS', 'AI', 'MS', 'MI']],
+      sl: [['g', 'Schweregrad', 0, 100, 10, 0, '%'], ['f', 'Herzfrequenz', 40, 140, 5, 0, '/min'], ['r', 'Peripherer Widerstand', 50, 160, 10, 0, '%'], ['v', 'Füllung (Volumen)', 60, 140, 10, 0, '%']],
+      draw(s) {
+        const n = kl.lauf({ k: s.k, g: 0, f: 70, r: 100, v: 100 }), o = kl.lauf(s), g = plot({ x: [0, 280], y: [0, 240], xl: 'LV-Volumen in ml', yl: 'LV-Druck in mmHg', xt: [0, 50, 100, 150, 200, 250], yt: [0, 60, 120, 180, 240] });
+        const z = (p, c) => `<path class="${c}" d="M${p.map(([a, b]) => g.X(a).toFixed(1) + ' ' + g.Y(Math.min(240, Math.max(0, b))).toFixed(1)).join('L')}Z"/>`;
+        return g.wrap(z(n.p, 'ref') + z(o.p, 'cu'), `Druck-Volumen-Schleife, ${KF[s.k]}`);
+      },
+      out(s) { const o = kl.lauf(s); return [['Blutdruck', de(o.sys) + '/' + de(o.dia)], ['HZV vorwärts', de(o.hzv, 1) + ' l/min'], ['LVEDP', de(o.edp) + ' mmHg'], ['LAP (PCWP)', de(o.lap) + ' mmHg']]; },
+      say(s) {
+        const o = kl.lauf(s), t = [KF[s.k] + ': ' + (s.g < 20 ? 'kaum Klappenfehler, die Schleife liegt fast auf der gestrichelten Vergleichsschleife.' : ['Die Schleife wird hoch und schmaler, der Ventrikel arbeitet gegen einen Gradienten von im Mittel ' + de(o.grad) + ' mmHg.', 'Die Schleife rückt nach rechts und wird breit. Echte isovolumetrische Phasen fehlen, weil Blut aus der Aorta zurückfließt (' + de(100 * o.rf) + ' %).', 'Die Schleife wird klein: Der Ventrikel füllt sich schlecht, davor staut es sich. Der PCWP zeigt den Vorhof, nicht den Ventrikel.', 'Die Schleife wird breit, aber ' + de(100 * o.rf) + ' % des Schlagvolumens fließen in den Vorhof. Die isovolumetrische Anspannung fehlt.'][s.k])];
+        if (s.g >= 50) {
+          if (s.k === 0) { if (s.r < 90) t.push('Weniger Widerstand senkt den Blutdruck, der Gradient bleibt: Die Koronarperfusion ist gefährdet.'); if (s.f > 95) t.push('Tachykardie verkürzt Füllung und Koronarperfusion.'); if (s.f < 55) t.push('Das Schlagvolumen ist kaum steigerbar, Bradykardie kostet HZV.'); }
+          if (s.k === 1) { if (s.f < 60) t.push('Lange Diastole: Es fließt mehr zurück.'); if (s.r > 110) t.push('Mehr Widerstand treibt Blut zurück in den Ventrikel.'); if (s.r < 90) t.push('Weniger Widerstand fördert den Vorwärtsfluss.'); }
+          if (s.k === 2) { if (s.f > 90) t.push('Tachykardie verkürzt die Diastole: Der Vorhofdruck steigt, die Füllung sinkt.'); if (s.r < 90) t.push('Weniger Widerstand senkt vor allem den Blutdruck, das HZV gewinnt wenig.'); }
+          if (s.k === 3) { if (s.r > 110) t.push('Mehr Widerstand: Das Blut nimmt den leichteren Weg in den Vorhof.'); if (s.r < 90) t.push('Weniger Widerstand lenkt mehr Blut in die Aorta.'); }
+        }
+        return t.join(' ');
+      },
+      ta: [['Schwere MS (mindestens 80 %): Zeige allein über die Herzfrequenz, wie das HZV um mindestens 10 % fällt und der Vorhofdruck steigt.', s => s.k === 2 && s.g >= 80 && s.f > 70 && s.r === 100 && s.v === 100 && kl.lauf(s).hzv <= .9 * kl.lauf({ ...s, f: 70 }).hzv && kl.lauf(s).lap > kl.lauf({ ...s, f: 70 }).lap], ['Schwere AI (mindestens 80 %): Steigere das Vorwärts-HZV um mindestens 20 %, ohne die Füllung zu ändern.', s => s.k === 1 && s.g >= 80 && s.v === 100 && kl.lauf(s).hzv >= 1.2 * kl.lauf({ ...s, f: 70, r: 100 }).hzv], ['Schwere AS (mindestens 80 %): Zeige, warum Vasodilatatoren gefährlich sind (diastolischer Druck unter 50 mmHg bei 70/min).', s => s.k === 0 && s.g >= 80 && s.f === 70 && s.r < 100 && kl.lauf(s).dia < 50]],
+      src: 'Vereinfachtes Modell des linken Herzens (zeitabhängige Elastanz, Windkessel, Klappenfluss nach Gorlin) mit frei gewählten Werten für chronische, kompensierte Fehler. Ohne Reflexe, Koronarfluss und Vorhofflimmern. Formen verglichen mit Pressure–volume loop analysis (Wikipedia) und ecgwaves.com, Narkoseziele mit PMC5613597. Gestrichelt: gesundes Herz.' },
+
     { id: 'o2', t: 'O2-Bindungskurve', sub: 'pH, pCO2 und Temperatur verschieben die Kurve', re: '(^|[^C])O2-Bindungskurve|2,3-D', rk: '(^|[^C])O2-Bindungskurve|2,3-D',
       init: { ph: 7.4, co2: 40, T: 37, p: 40, k: 1 },
       sl: [['ph', 'pH (metabolisch)', 7.0, 7.7, .02, 2], ['co2', 'pCO2', 20, 90, 1, 0, 'mmHg'], ['T', 'Temperatur', 28, 41, .5, 1, '°C'], ['p', 'Ablesen bei pO2', 10, 110, 1, 0, 'mmHg']],
@@ -187,6 +237,6 @@
       ta: [['ICP 30: Wie hoch muss der MAP mindestens sein, damit der CPP 60 erreicht?', s => s.i === 30 && cb.cpp(s) === 60], ['Zeige, warum ein MAP von 70 beim Hypertoniker zu niedrig sein kann (ICP 10).', s => s.h && s.m === 70 && s.i === 10], ['Senke die Durchblutung nur über den paCO2 auf höchstens 30.', s => s.c < 40 && !s.z && cb.cpp(s) >= 75 && cb.f(cb.cpp(s), s) <= 30]],
       src: 'Schematisch nach dem klassischen Lassen-Konzept (Plateau 50 bis 150 mmHg). Die Grenzen schwanken individuell stark, neuere Arbeiten sehen die untere eher höher. CO2-Reaktivität mit 3 % je mmHg angesetzt.' }
   ];
-  root.SimModel = { o2, sb, fs, ka, tof, mac, cb, KN, KP };
+  root.SimModel = { o2, sb, fs, ka, tof, mac, cb, kl, KN, KP };
   if (typeof module !== 'undefined') module.exports = { SIMS: root.SIMS, ...root.SimModel };
 })(typeof window !== 'undefined' ? window : globalThis);

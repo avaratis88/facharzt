@@ -83,11 +83,13 @@ const D = C.parse(TXT), H = 20000;
     await Y.abgleich(ad(), a.o); assert.deepEqual(Object.keys(a.S.s).sort(), ['1a', '1c', '2a']); assert.equal(C.stable(a.S), C.stable(b.S)); const v = w; assert.equal((await Y.abgleich(ad(), a.o)).neu, false); assert.equal(w, v, 'ohne Änderung kein Schreiben');
   });
   await t('Modelle', () => {
-    const o = M.SIMS[0].init, near = (x, y, d) => assert.ok(Math.abs(x - y) <= d, x + ' statt ' + y);
+    const o = M.SIMS.find(x => x.id === 'o2').init, near = (x, y, d) => assert.ok(Math.abs(x - y) <= d, x + ' statt ' + y);
     near(M.o2.p50(o), 26.9, .1); near(M.o2.sat(M.o2.p50(o)), 50, .5); near(M.o2.sat(40), 75, 1); near(M.o2.sat(60), 90, 1.5); assert.ok(M.o2.p50({ ...o, ph: 7.2 }) > 27 && M.o2.p50({ ...o, T: 30 }) < 26 && M.o2.p50({ ...o, co2: 60 }) > 27);
     near(M.sb.ph({ c: 40, b: 24 }), 7.4, .01); near(M.mac.at(40, 0), 1.8, .001); near(M.mac.at(80, 0), 1.4, .02); near(M.ka.pa(M.KN), 37, 1);
     for (let x = 0; x < 100; x++) { const p = M.tof.tw({ x, b: 0 }), q = M.tof.tw({ x: x + 1, b: 0 }); for (let i = 0; i < 4; i++) { assert.ok(q[i] >= p[i] - 1e-9); if (i) assert.ok(p[i] <= p[i - 1] + 1e-9); } }
     for (const s of M.SIMS) assert.ok(!/NaN|undefined/.test(s.draw(s.init) + s.say(s.init) + s.out(s.init)), s.id);
+    for (const [k, g] of [[0, 90], [1, 90], [2, 90], [3, 90]]) { const n = M.kl.lauf({ k, g: 0, f: 70, r: 100, v: 100 }), x = M.kl.lauf({ k, g, f: 70, r: 100, v: 100 }); assert.ok(x.hzv > 2 && x.hzv < 9 && x.sys > 60 && x.sys < 220 && x.lap > 4, k + ' ' + JSON.stringify([x.hzv, x.sys, x.lap]));
+      if (k === 0) assert.ok(x.pmax > n.pmax + 30 && x.lap > n.lap); if (k === 1) assert.ok(x.vmax > n.vmax + 40 && x.dia < n.dia - 10); if (k === 2) assert.ok(x.vmax < n.vmax && x.lap > n.lap + 5); if (k === 3) assert.ok(x.vmax > n.vmax + 30 && x.lap > n.lap + 3 && x.rf > .3); }
   });
   console.log(n + ' Tests bestanden');
 })();

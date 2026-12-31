@@ -16,6 +16,8 @@
   const txt = (k, x, y, t, a = 'start', c = '') => g(k, [].concat(t).map((s, i) => `<text x="${x}" y="${y + i * 16}" text-anchor="${a}">${s}</text>`).join(''), 'f ' + c);
   /* Freie Linie. c: ge gestrichelt, ro dickes Rohr */
   const linie = (k, d, c = '') => g(k, `<path class="li ${c}" d="${d}"/>`, 'a');
+  /* Kurve als Summe von Glocken [Höhe, Mitte, Breite] über der Grundlinie y */
+  const welle = (k, a, b, y, l, c) => { let d = ''; for (let x = a; x <= b; x += 1) d += `${d ? 'L' : 'M'}${x} ${(y - l.reduce((s, [h, m, w]) => s + h * Math.exp(-(((x - m) / w) ** 2)), 0)).toFixed(1)}`; return linie(k, d, c); };
   const feld = (x, y, w, h, t, tx = x + 10, ty = y + 18) => `<rect class="feld0" x="${x}" y="${y}" width="${w}" height="${h}" rx="12"/><text class="ft" x="${tx}" y="${ty}">${t}</text>`;
 
   const BILDER = [
@@ -324,7 +326,261 @@
         rad: ['N. radialis (C5 bis Th1)', 'Aus dem Fasciculus posterior. Streckt Ellenbogen, Handgelenk und Finger.'],
         uln: ['N. ulnaris (C8, Th1)', 'Aus dem Fasciculus medialis. Reizantwort: Adduktion des Daumens, Beugung von Ring- und Kleinfinger.']
       },
-      q: 'NIH StatPearls (NBK500016), Elsevier Complete Anatomy (Plexus brachialis). Reizantworten und Blockaden: Fachwissen.' }
+      q: 'NIH StatPearls (NBK500016), Elsevier Complete Anatomy (Plexus brachialis). Reizantworten und Blockaden: Fachwissen.' },
+    { id: 'adren', t: 'Adrenerge Synapse', sub: 'Freisetzung, Wiederaufnahme, α- und β-Rezeptoren mit ihren Medikamenten', h: 668, start: 'na',
+      svg: () => feld(4, 4, 352, 206, 'Sympathische Nervenendigung', 14, 22) +
+        box('synth', 122, 50, 166, 'Tyrosin → Dopamin') + arr('synth', [[122, 66], [122, 90]]) + box('ves', 122, 114, 126, ['Vesikel mit', 'Noradrenalin']) +
+        arr('frei', [[122, 138], [122, 234]]) + box('ephedrin', 50, 182, 80, 'Ephedrin', 'm') + arr('ephedrin', [[90, 182], [115, 182]]) +
+        box('a2', 206, 182, 44, 'α₂') + arr('a2', [[184, 182], [130, 182]], { zu: true }) + arr('a2', [[186, 243], [206, 243], [206, 198]]) +
+        box('na', 122, 250, 126, 'Noradrenalin') + arr('net', [[186, 258], [246, 258], [246, 130]]) + arr('net', [[222, 114], [186, 114]]) + txt('net', 254, 226, ['Wieder-', 'aufnahme']) +
+        box('mao', 284, 114, 124, 'MAO: Abbau') + box('maoh', 284, 50, 124, 'MAO-Hemmer', 'm') + arr('maoh', [[284, 66], [284, 97]], { zu: true }) +
+        box('tca', 314, 176, 78, ['Kokain,', 'TCA'], 'm') + arr('tca', [[275, 176], [254, 176]], { zu: true }) + txt('comt', 254, 270, 'Rest: COMT') +
+        arr('na', [[122, 266], [122, 300], [62, 300], [62, 338]]) + arr('na', [[122, 300], [170, 300], [170, 338]]) +
+        box('adr', 298, 300, 100, 'Adrenalin') + arr('adr', [[298, 316], [298, 338]]) + arr('adr', [[248, 300], [192, 300], [192, 338]]) +
+        box('a1', 62, 354, 112, 'α₁') + box('b1', 180, 354, 112, 'β₁') + box('b2', 298, 354, 112, 'β₂') +
+        arr('a1', [[62, 370], [62, 390]]) + arr('b1', [[180, 370], [180, 390]]) + arr('b2', [[298, 370], [298, 390]]) +
+        box('a1', 62, 422, 112, ['Gefäße eng,', 'Pupille weit,', 'Darm schlaff'], 'z') + box('b1', 180, 422, 112, ['Frequenz ↑,', 'Kontrakti-', 'lität ↑'], 'z') + box('b2', 298, 422, 112, ['Bronchien und', 'Gefäße weit,', 'K⁺ in die Zelle'], 'z') +
+        '<text class="ft" x="6" y="476">Stimulieren</text>' + box('phenyl', 62, 508, 112, 'Phenylephrin', 'm') + box('dobu', 180, 508, 112, 'Dobutamin', 'm') + box('b2ago', 298, 508, 112, ['Fenoterol,', 'Dopexamin'], 'm') +
+        '<text class="ft" x="6" y="550">Blockieren</text>' + box('ablock', 62, 590, 112, ['Prazosin,', 'Urapidil,', 'Phentolamin'], 'm') + box('bblock', 239, 590, 230, ['Propranolol', '(β₁ und β₂, kein α)'], 'm') +
+        box('labeta', 180, 646, 348, 'Labetalol: α₁, β₁ und β₂', 'm'),
+      s: {
+        synth: ['Synthese', 'Tyrosin wird über DOPA zu Dopamin und im Vesikel zu Noradrenalin.'],
+        ves: ['Vesikel', 'Hier liegt Noradrenalin gespeichert, bis ein Aktionspotenzial es freisetzt.'],
+        frei: ['Freisetzung', 'Das Aktionspotenzial lässt Ca²⁺ einströmen, Vesikel geben Noradrenalin in den Spalt ab.'],
+        na: ['Noradrenalin', 'Wirkt an α₁, α₂ und β₁, kaum an β₂. Der Blutdruck steigt, die Frequenz sinkt meist reflektorisch über die Barorezeptoren.'],
+        a2: ['α₂, präsynaptisch', 'Bremst die weitere Freisetzung. Clonidin und Dexmedetomidin stimulieren α₂, vor allem im Hirnstamm: Sympathikotonus und Blutdruck fallen. Als schneller Bolus i.v. verengt Clonidin zuerst periphere Gefäße, der Blutdruck steigt kurz.'],
+        net: ['Wiederaufnahme', 'Beendet die Wirkung zum größten Teil. Noradrenalin kommt zurück in die Nervenendigung und wieder ins Vesikel.'],
+        mao: ['MAO', 'Baut Noradrenalin in der Nervenendigung ab, soweit es nicht im Vesikel liegt.'],
+        comt: ['COMT', 'Baut Katecholamine außerhalb der Nervenendigung ab, vor allem in Leber und Niere.'],
+        ephedrin: ['Indirekte Sympathomimetika', 'Ephedrin setzt Noradrenalin aus den Vesikeln frei und wirkt zusätzlich direkt. Mit MAO-Hemmern oder trizyklischen Antidepressiva kann der Blutdruck gefährlich steigen. Dann besser direkt wirkende Mittel, vorsichtig titriert.'],
+        tca: ['Kokain und Trizyklika', 'Hemmen die Wiederaufnahme. Mehr Noradrenalin bleibt im Spalt, indirekte Sympathomimetika wirken verstärkt.'],
+        maoh: ['MAO-Hemmer', 'In der Nervenendigung sammelt sich Noradrenalin, das indirekte Sympathomimetika freisetzen. Tranylcypromin und Phenelzin hemmen MAO-A und MAO-B irreversibel, Moclobemid nur MAO-A und reversibel.'],
+        adr: ['Adrenalin', 'Wirkt an α und β. Niedrig dosiert überwiegt β: Frequenz und Schlagvolumen steigen, der diastolische Druck fällt, der Pulsdruck wird größer. Hoch dosiert überwiegt α₁.'],
+        a1: ['α₁-Rezeptor', 'Verengt Arteriolen und Venen und erweitert die Pupille über den M. dilatator pupillae. Am Darm erschlafft die Muskulatur.'],
+        b1: ['β₁-Rezeptor', 'Am Herzen: Frequenz, Kontraktilität und AV-Überleitung nehmen zu. In der Niere steigt die Reninfreisetzung.'],
+        b2: ['β₂-Rezeptor', 'Erschlafft glatte Muskulatur: Bronchien, Uterus, Gefäße im Muskel und Ziliarkörper. Die Na⁺/K⁺-Pumpe zieht Kalium in die Zelle, der Serumspiegel fällt.'],
+        phenyl: ['Phenylephrin', 'Fast reiner α₁-Agonist: Vasokonstriktion, die Frequenz sinkt reflektorisch.'],
+        dobu: ['Dobutamin', 'Überwiegend β₁: mehr Kontraktilität. Es setzt kein Noradrenalin frei und wirkt nicht an Dopaminrezeptoren.'],
+        b2ago: ['β₂-Agonisten', 'Fenoterol, Terbutalin und Salbutamol sind relativ β₂-selektiv. Dopexamin wirkt an β₂- und Dopaminrezeptoren. Isoprenalin stimuliert β₁ und β₂.'],
+        ablock: ['α-Blocker', 'Prazosin und Urapidil blockieren α₁. Phentolamin (kurz) und Phenoxibenzamin (irreversibel) blockieren α₁ und α₂. Ohne α₂-Bremse wird mehr Noradrenalin frei, daher die Tachykardie.'],
+        bblock: ['β-Blocker', 'Propranolol blockiert β₁ und β₂, aber nicht α. Metoprolol und Esmolol sind relativ β₁-selektiv.'],
+        labeta: ['Labetalol', 'Blockiert α₁ und nichtselektiv β, aber nicht das präsynaptische α₂. Die β-Blockade überwiegt.']
+      },
+      q: 'Synapse und Rezeptoren: PMC3522494. Einzelne Medikamente: Fachwissen.' },
+    { id: 'schock', t: 'Schockformen', sub: 'Was primär ausfällt und wie ZVD, PCWP, HZV, SVR und SvO₂ aussehen', h: 452, start: 'hypo',
+      svg: () => { const X = [46, 135, 224, 313], z = (k, y, n, u, w) => g(k, `<rect x="4" y="${y}" width="352" height="54" rx="8"/><text x="12" y="${y + 23}">${n}</text><text class="ft" x="12" y="${y + 42}">${u}</text>` + w.map((t, i) => `<text class="pf${t === '↑' ? ' au' : t === '↓' ? ' ab' : ''}" x="${148 + i * 46}" y="${y + 34}" text-anchor="middle">${t}</text>`).join(''), 'r');
+        return ['Volumen', 'Pumpe', 'Strombahn', 'Gefäßtonus'].map((t, i) => box(['hypo', 'kardio', 'obstr', 'distr'][i], X[i], 24, 82, t, 'z')).join('') + X.slice(1).map((x, i) => arr(['hypo', 'kardio', 'obstr'][i], [[X[i] + 41, 24], [x - 41, 24]])).join('') +
+          ['Hypovoläm', 'Kardiogen', 'Obstruktiv', 'Distributiv'].map((t, i) => { const k = ['hypo', 'kardio', 'obstr', 'distr'][i]; return box(k, X[i], 88, 84, t, 'k') + arr(k, [[X[i], 72], [X[i], 47]], { zu: true }); }).join('') +
+          [['zvd', 'ZVD'], ['pcwp', 'PCWP'], ['hzv', 'HZV'], ['svr', 'SVR'], ['svo2', 'SvO₂']].map(([k, t], i) => txt(k, 148 + i * 46, 140, t, 'middle')).join('') +
+          z('hypo', 152, 'Hypovoläm', 'Blutung', ['↓', '↓', '↓', '↑', '↓']) + z('kardio', 212, 'Kardiogen', 'Linksversagen', ['n/↑', '↑', '↓', '↑', '↓']) + z('obstr', 272, 'Obstruktiv', 'Lungenembolie', ['↑', 'n/↓', '↓', '↑', '↓']) + z('tamp', 332, 'Obstruktiv', 'Tamponade', ['↑', '↑', '↓', '↑', '↓']) + z('distr', 392, 'Distributiv', 'Sepsis', ['n/↓', 'n/↓', '↑', '↓', '↑']); },
+      s: {
+        hypo: ['Hypovolämer Schock', 'Volumen fehlt: Alle Füllungsdrücke und das HZV sinken. Der Körper verengt die Gefäße (SVR ↑) und schöpft mehr O₂ aus, deshalb fällt die SvO₂.'],
+        kardio: ['Kardiogener Schock', 'Der linke Ventrikel wirft zu wenig aus. Davor staut es sich: PCWP ↑, Lungenödem. Der ZVD ist beim reinen Linksversagen oft normal und steigt, wenn das rechte Herz mit versagt.'],
+        obstr: ['Obstruktiv: Lungenembolie', 'Der rechte Ventrikel kommt nicht gegen den Widerstand an: ZVD ↑, gestaute Halsvenen. Links kommt wenig an, der PCWP ist normal oder niedrig.'],
+        tamp: ['Obstruktiv: Tamponade', 'Das Herz kann sich nicht füllen. ZVD und PCWP steigen und gleichen sich an. Beim Spannungspneumothorax steigt ebenfalls der ZVD.'],
+        distr: ['Distributiver Schock', 'Die Gefäße sind weit: SVR ↓. Nach Volumengabe ist das HZV meist erhöht oder normal. Die SvO₂ ist hoch, weil Gewebe den Sauerstoff schlecht nutzt, die O₂-Aufnahme steigt nicht.'],
+        zvd: ['ZVD', 'Füllungsdruck vor dem rechten Herzen. Hoch bei Rechtsherzversagen, Lungenembolie, Tamponade und Überinfusion, niedrig bei Volumenmangel.'],
+        pcwp: ['PCWP', 'Füllungsdruck vor dem linken Herzen. Er trennt Linksversagen (hoch) von Lungenembolie und Volumenmangel (normal bis niedrig).'],
+        hzv: ['HZV', 'Außer beim distributiven Schock ist es immer erniedrigt.'],
+        svr: ['SVR', 'Außer beim distributiven Schock steigt der Widerstand, um den Perfusionsdruck zu halten.'],
+        svo2: ['SvO₂', 'Fällt bei niedrigem HZV, weil mehr O₂ ausgeschöpft wird: Die arteriovenöse O₂-Differenz steigt. In der Sepsis kann sie trotz Gewebehypoxie hoch sein.']
+      },
+      q: 'Tabelle der Schockformen: PMC10606987; Lungenembolie: PMC2774585. n: normal. Gezeigt ist der typische Befund, Mischformen sind häufig.' },
+    { id: 'west', t: 'West-Zonen und Seitenlage', sub: 'Wer die Kapillare zudrückt und wohin die Luft geht', h: 640, start: 'z2',
+      svg: () => { const alv = (k, y, r, d) => g(k, `<circle class="alv" cx="70" cy="${y}" r="${r}"/><path class="gef" d="${d}"/>`, 'a'), bar = (k, x, y, l, c) => linie(k, `M${x} ${y}h${l}`, c);
+        const seite = (k, x, t, v1, q1, v2, q2) => `<text class="ft" x="${x}" y="446">${t}</text>` + g(k, `<rect class="lu" x="${x}" y="456" width="168" height="62" rx="18"/><rect class="lu" x="${x}" y="526" width="168" height="62" rx="18"/>`, 'a') + txt(k, x + 12, 474, 'obere Lunge') + txt(k, x + 12, 544, 'untere Lunge') + [[488, v1, q1], [558, v2, q2]].map(([y, v, q]) => bar(k, x + 30, y - 1, v, 'vb') + bar(k, x + 30, y + 15, q, 'qb') + `<text class="ft" x="${x + 12}" y="${y + 4}">V</text><text class="ft" x="${x + 12}" y="${y + 20}">Q</text>`).join('');
+        return `<path class="lung" d="M74 8C44 14 12 90 8 196C6 262 20 276 60 272C100 268 128 276 130 236C134 120 116 20 74 8Z"/><path class="feld0" d="M26 94H352M10 184H352"/>` +
+          alv('z1', 50, 20, 'M30 77H110M30 80H110') + alv('z2', 128, 17, 'M24 150C60 150 80 161 112 161M24 172C60 172 80 165 112 165') + alv('z3', 212, 15, 'M20 234H118M20 256H118') +
+          txt('z1', 142, 32, ['Zone 1: V/Q > 1', 'Alveole > Arterie > Vene', 'Kapillare zu: Totraum']) + txt('z2', 142, 118, ['Zone 2: V/Q ≈ 1', 'Arterie > Alveole > Vene', 'Fluss pulsiert']) + txt('z3', 142, 206, ['Zone 3: V/Q < 1', 'Arterie > Vene > Alveole', 'Kapillare offen']) + txt('pcwp', 142, 260, 'PCWP nur hier verlässlich') +
+          box('schock', 92, 310, 168, ['Schock, hoher PEEP:', 'Zone 1 wächst'], 'k') + box('pap', 268, 310, 168, ['PAP steigt:', 'Zone 1 schrumpft'], 'z') +
+          box('pleura', 180, 384, 344, ['Lungenspitze: Pleuradruck negativer, Alveolen', 'vorgedehnt, wenig Belüftung, pO₂ hoch']) +
+          seite('wach', 6, 'Seitenlage, wach', 60, 50, 95, 115) + seite('narkose', 186, 'Seitenlage, Narkose', 95, 50, 60, 115) +
+          txt('wach', 90, 610, ['V und Q passen', 'zusammen'], 'middle') + txt('narkose', 270, 610, ['unten Shunt,', 'oben Totraum'], 'middle'); },
+      s: {
+        z1: ['Zone 1', 'Der Alveolardruck übersteigt den arteriellen Druck und drückt die Kapillare zu. Belüftet, aber nicht durchblutet: Totraum. Beim Gesunden unter Spontanatmung fehlt sie praktisch.'],
+        z2: ['Zone 2', 'Der arterielle Druck übersteigt den Alveolardruck, der venöse nicht. Der Fluss hängt an der Differenz Arterie minus Alveole. Belüftung und Durchblutung passen am besten zusammen.'],
+        z3: ['Zone 3', 'An der Basis sind Durchblutung und Belüftung am größten, die Durchblutung nimmt aber stärker zu. V/Q liegt unter 1, der relative Shunt nimmt zu.'],
+        pcwp: ['PCWP und Zone 3', 'Nur in Zone 3 besteht eine offene Blutsäule von der Katheterspitze bis zum linken Vorhof. Sonst misst der Katheter den Alveolardruck mit.'],
+        schock: ['Zone 1 wächst', 'Im Schock sinkt der pulmonalarterielle Druck, bei hohem PEEP steigt der Alveolardruck. Beides vergrößert den Totraum.'],
+        pap: ['PAP steigt', 'Der höhere pulmonalarterielle Druck öffnet Kapillaren an der Spitze, Zone 1 wird kleiner.'],
+        pleura: ['Spitze gegen Basis', 'Oben ist der Pleuradruck negativer, die Alveolen sind vorgedehnt und dehnen sich beim Einatmen weniger. Weil dort noch weniger Blut als Luft ankommt, bleibt der pO₂ hoch und der pCO₂ niedrig.'],
+        wach: ['Seitenlage, wach', 'Die untere Lunge ist besser belüftet und besser durchblutet. V/Q bleibt weitgehend erhalten.'],
+        narkose: ['Seitenlage, Narkose und Beatmung', 'Die FRC sinkt. Die untere Lunge rutscht in den flachen, steifen Teil ihrer Dehnungskurve, die obere wird dehnbarer. Die Luft geht nach oben, das Blut bleibt unten.']
+      },
+      q: 'Part One LITFL: West’s Zones; Lateral Decubitus and One-Lung Ventilation. V: Belüftung, Q: Durchblutung, Balkenlänge schematisch.' },
+    { id: 'zvd', t: 'ZVD-Kurve', sub: 'a, c, x, v, y und typische Veränderungen', h: 494, start: 'a',
+      svg: () => { const K = [[24, 88, 13], [15, 143, 8], [-15, 180, 20], [25, 236, 20], [-13, 280, 14]], f = (k, a, b) => welle(k, a, b, 170, K, 'kv');
+        const m = (k, y, w, t) => `<path class="gr" d="M8 ${y + 10}H176"/>` + welle(k, 8, 176, y, w, 'kv') + txt(k, 188, y - 30, t);
+        return '<text class="ft" x="8" y="22">EKG</text>' + welle('', 8, 352, 74, [[8, 66, 10], [-5, 118, 3], [44, 126, 4], [-9, 134, 3], [12, 212, 15]], 'ek') + '<text class="ft" x="62" y="56">P</text><text class="ft" x="138" y="40">QRS</text><text class="ft" x="208" y="50">T</text>' +
+          '<path class="feld0" d="M126 80V206M224 80V206"/><text class="ft" x="175" y="98" text-anchor="middle">Systole</text>' +
+          f('', 8, 62) + f('a', 62, 124) + f('c', 124, 154) + f('x', 154, 208) + f('v', 208, 262) + f('y', 262, 304) + f('', 304, 352) +
+          txt('a', 88, 138, 'a', 'middle', 'gr2') + txt('c', 143, 148, 'c', 'middle', 'gr2') + txt('x', 184, 208, 'x', 'middle', 'gr2') + txt('v', 238, 138, 'v', 'middle', 'gr2') + txt('y', 284, 208, 'y', 'middle', 'gr2') +
+          '<text class="ft" x="8" y="238">Veränderungen</text>' +
+          m('vhf', 290, [[9, 60, 8], [-8, 82, 11], [17, 114, 12], [-8, 140, 10]], ['Vorhofflimmern:', 'keine a-Welle']) +
+          m('kanone', 368, [[42, 44, 9], [6, 68, 5], [-9, 88, 11], [15, 118, 12], [-8, 144, 9]], ['Hohe a-Welle:', 'Trikuspidalstenose,', 'pulm. Hypertonie,']) + txt('kanone', 188, 386, 'AV-Dissoziation') +
+          m('ti', 462, [[12, 34, 9], [36, 78, 13], [38, 106, 14], [-12, 138, 10]], ['Hohe v-Welle:', 'Trikuspidal-', 'insuffizienz, x fehlt']); },
+      s: {
+        a: ['a-Welle', 'Der Vorhof kontrahiert, kurz nach der P-Welle.'],
+        c: ['c-Welle', 'Isovolumetrische Kontraktion: Die geschlossene Trikuspidalklappe wölbt sich in den Vorhof.'],
+        x: ['x-Tal', 'Der Vorhof erschlafft, und der Ventrikel zieht die Klappenebene nach unten. Der Druck fällt.'],
+        v: ['v-Welle', 'Der Vorhof füllt sich, während die Trikuspidalklappe noch geschlossen ist.'],
+        y: ['y-Tal', 'Die Trikuspidalklappe öffnet, der Vorhof entleert sich in den Ventrikel.'],
+        vhf: ['Vorhofflimmern', 'Ohne geordnete Vorhofkontraktion fehlt die a-Welle.'],
+        kanone: ['Hohe a-Welle', 'Der Vorhof pumpt gegen einen Widerstand: Trikuspidalstenose oder steifer rechter Ventrikel bei pulmonaler Hypertonie. Bei AV-Dissoziation kontrahiert er gegen die geschlossene Klappe (Kanonenwelle).'],
+        ti: ['Hohe v-Welle', 'Bei Trikuspidalinsuffizienz strömt in der Systole Blut zurück. c und v verschmelzen, das x-Tal verschwindet.']
+      },
+      q: 'OpenAnesthesia: CVP and PAWP; PMC8894225. Kurven schematisch, ZVD gegenüber dem EKG leicht verzögert.' },
+    { id: 'pak', t: 'Pulmonaliskatheter und PCWP', sub: 'Druckkurven beim Einschwemmen und wann der Wedge täuscht', h: 494, start: 'pcwp',
+      svg: () => { const Y = p => 196 - p * 5, kv = (k, a, b, fn) => { let d = ''; for (let x = a; x <= b; x += 1) d += `${d ? 'L' : 'M'}${x} ${Y(fn((x - a) / 38 % 1)).toFixed(1)}`; return linie(k, d, 'kv'); }, G = (u, m, s) => Math.exp(-(((u - m) / s) ** 2));
+        const rv = u => u < .06 ? 5 + 16 * u / .06 : u < .42 ? 21 + 4 * Math.sin(Math.PI * (u - .06) / .36) : u < .52 ? 21 - 20 * (u - .42) / .1 : 1 + 4 * (u - .52) / .48, pa = u => u < .06 ? 10 + 11 * u / .06 : u < .42 ? 21 + 4 * Math.sin(Math.PI * (u - .06) / .36) : u < .47 ? 21 - 5 * (u - .42) / .05 : u < .53 ? 16 + 1.6 * Math.sin(Math.PI * (u - .47) / .06) : 16 - 6 * (u - .53) / .47;
+        const vor = m => u => m - 1 + 2.5 * G(u, .15, .09) + 3 * G(u, .62, .13);
+        return [0, 10, 20, 30].map(p => `<path class="gr" d="M30 ${Y(p)}H356"/><text class="ft" x="24" y="${Y(p) + 4}" text-anchor="end">${p}</text>`).join('') + '<text class="ft" x="4" y="28">mmHg</text>' +
+          kv('ra', 34, 106, vor(4)) + kv('rv', 116, 190, rv) + kv('pa', 200, 274, pa) + kv('pcwp', 284, 354, vor(8)) +
+          txt('ra', 70, 218, 'RA', 'middle') + txt('rv', 153, 218, 'RV', 'middle') + txt('pa', 237, 218, 'PA', 'middle') + txt('pcwp', 319, 218, 'PCWP', 'middle') +
+          '<text class="ft" x="8" y="256">Annahme: am Ende der Diastole alle Drücke gleich</text>' +
+          box('pad', 40, 286, 72, 'PAD') + box('pcwp', 132, 286, 72, 'PCWP') + box('lap', 224, 286, 72, 'LAP') + box('lvedp', 318, 286, 76, 'LVEDP', 'z') +
+          ['g1', 'g2', 'g3'].map((k, i) => txt(k, 86 + i * 92, 291, '=', 'middle', 'gr2')).join('') + ['g1', 'g2', 'g3'].map((k, i) => linie(k, `M${86 + i * 92} 302V${[322, 390, 322][i]}`, '')).join('') +
+          box('g1', 82, 350, 156, ['Pulmonale Hypertonie,', 'COPD: PAD > PCWP'], 'k') + box('g2', 98, 414, 188, ['PEEP, außerhalb Zone 3:', 'PCWP zu hoch'], 'k') +
+          box('g3', 254, 350, 116, ['Mitralvitien:', 'PCWP zu hoch'], 'k') + arr('g4', [[336, 302], [336, 390]], { d: true }) + box('g4', 276, 422, 152, ['Aorteninsuffizienz,', 'steifer LV:', 'PCWP zu niedrig'], 'k') +
+          '<text class="ft" x="8" y="482">Rot: hier gilt das Gleichheitszeichen nicht mehr</text>'; },
+      s: {
+        ra: ['Rechter Vorhof', 'Mitteldruck etwa 0 bis 10 mmHg. Kurve wie beim ZVD.'],
+        rv: ['Rechter Ventrikel', 'Systolisch etwa 15 bis 28 mmHg, diastolisch fast wie im Vorhof. In der Diastole steigt die Kurve an.'],
+        pa: ['Pulmonalarterie', 'Systolisch wie im Ventrikel, der diastolische Druck springt auf etwa 5 bis 16 mmHg. In der Diastole fällt die Kurve ab, dazu kommt die Inzisur des Klappenschlusses.'],
+        pcwp: ['PCWP', 'Etwa 5 bis 12 mmHg. Der Ballon stoppt den Fluss, die Spitze sieht durch die stehende Blutsäule den linken Vorhof. Verlauf und wiederholte Messungen sagen mehr als ein Einzelwert.'],
+        pad: ['Diastolischer Pulmonalarteriendruck', 'Entspricht beim Gesunden etwa dem PCWP.'],
+        lap: ['Linker Vorhofdruck', 'Der PCWP spiegelt ihn auch bei Mitralstenose. Nur der Schluss auf den Ventrikel gilt dann nicht mehr.'],
+        lvedp: ['LVEDP', 'Gesucht ist eigentlich das Volumen (LVEDV) als Vorlast. Der Druck steht nur bei normaler Compliance dafür.'],
+        g1: ['PAD ist nicht PCWP', 'Bei hohem pulmonalem Gefäßwiderstand liegt der PAD deutlich über dem PCWP.'],
+        g2: ['PCWP ist nicht LAP', 'Ab etwa 10 cmH₂O überträgt sich PEEP auf die Gefäße. Außerhalb von Zone 3 misst der Katheter den Alveolardruck. Der PCWP ist zu hoch.'],
+        g3: ['LAP über LVEDP', 'Bei Mitralstenose staut sich das Blut vor der Klappe, bei Mitralinsuffizienz erhöht die v-Welle den Mitteldruck. Der PCWP überschätzt den LVEDP.'],
+        g4: ['LAP unter LVEDP', 'Bei Aorteninsuffizienz füllt sich der Ventrikel auch aus der Aorta. Beim steifen Ventrikel, etwa bei Aortenstenose, steigt der Druck am Ende steil an. Die Mitralklappe schließt früh, der PCWP unterschätzt den LVEDP.']
+      },
+      q: 'Normwerte und Fehlerquellen: OpenAnesthesia (CVP and PAWP), PMC8894225. Kurven schematisch.' },
+    { id: 'peep', t: 'PEEP und Überdruckbeatmung', sub: 'Wirkung auf Lunge, Herz, Niere, Leber und Hirn', h: 494, start: 'druck',
+      svg: () => box('druck', 180, 24, 344, 'PEEP: Atemwegs- und Thoraxdruck steigen') +
+        arr('rueck', [[62, 40], [62, 76]]) + arr('lvn', [[180, 40], [180, 76]]) + arr('rekr', [[298, 40], [298, 76]]) +
+        box('rueck', 62, 100, 112, ['Venöser', 'Rückstrom ↓']) + box('lvn', 180, 100, 112, ['LV-Nachlast ↓', '(Druck außen)'], 'z') + box('rekr', 298, 100, 112, ['Alveolen', 'offen']) +
+        arr('vor', [[62, 124], [62, 160]]) + box('vor', 62, 184, 112, ['Vorlast ↓', '(RV, dann LV)']) + arr('oxy', [[298, 124], [298, 160]]) + box('oxy', 298, 184, 112, ['Shunt ↓,', 'paO₂ ↑'], 'z') +
+        arr('ueber', [[298, 208], [298, 244]]) + txt('ueber', 290, 230, 'zu viel PEEP', 'end') + box('ueber', 298, 268, 112, ['Überdehnung,', 'Barotrauma'], 'k') +
+        arr('pvr', [[242, 268], [222, 268]]) + box('pvr', 176, 268, 92, ['PVR ↑, RV-', 'Nachlast ↑'], 'k') + arr('tot', [[298, 292], [298, 328]]) + box('tot', 298, 352, 112, ['Kapillaren zu:', 'Totraum ↑'], 'k') +
+        arr('vor', [[62, 208], [62, 328]]) + arr('pvr', [[164, 292], [164, 352], [122, 352]]) + box('hzv', 62, 352, 112, ['HZV ↓', '(oft)'], 'k') +
+        arr('hzv', [[62, 376], [62, 430]]) + box('organ', 74, 454, 140, ['Niere: GFR ↓', 'Leber: Fluss ↓'], 'k') +
+        box('icp', 270, 454, 160, ['Hirnvenen gestaut:', 'ICP ↑ möglich'], 'k') + arr('icp', [[118, 116], [121, 116], [121, 410], [246, 410], [246, 430]], { d: true }),
+      s: {
+        druck: ['Überdruck im Thorax', 'Anders als bei Spontanatmung steigt der Druck im Thorax bei jeder Inspiration. PEEP hält ihn auch in der Exspiration hoch. Bei steifer Lunge kommt weniger davon im Pleuraraum an.'],
+        rueck: ['Venöser Rückstrom', 'Der Druck im rechten Vorhof steigt, aus dem Körper fließt weniger Blut nach. In Leber und Niere staut es sich.'],
+        vor: ['Vorlast', 'Erst der rechte, dann der linke Ventrikel füllt sich weniger. Bei Volumenmangel fällt der Blutdruck besonders deutlich.'],
+        lvn: ['Nachlast links', 'Der Druck um das Herz hilft beim Auswurf, die transmurale Wandspannung sinkt. Das nützt beim kardialen Lungenödem.'],
+        rekr: ['Rekrutierung', 'PEEP hält eröffnete Alveolen offen und erhöht die FRC.'],
+        oxy: ['Oxygenierung', 'Belüftete statt kollabierte Alveolen: Der Shunt nimmt ab, der paO₂ steigt.'],
+        ueber: ['Überdehnung', 'Zu hoher PEEP überbläht gesunde Areale, bis hin zum Pneumothorax. Der Best PEEP nach Suter verbindet beste Compliance, höchstes O₂-Angebot und geringsten Totraum.'],
+        pvr: ['Pulmonaler Widerstand', 'Er ist bei normaler FRC am niedrigsten. Überdehnung drückt die Kapillaren zu, die Nachlast des rechten Ventrikels steigt.'],
+        tot: ['Totraum', 'Belüftete, aber nicht mehr durchblutete Areale. V/Q wird dort größer.'],
+        hzv: ['HZV', 'Sinkt meist, weil die Vorlast fällt. Beim linksinsuffizienten, gut gefüllten Herzen kann es durch die geringere Nachlast auch steigen.'],
+        organ: ['Niere und Leber', 'Weniger HZV und venöse Stauung senken Nierendurchblutung, GFR und Leberdurchblutung. ADH und RAAS steigen, ANP fällt: Wasser und Natrium werden zurückgehalten.'],
+        icp: ['Hirndruck', 'Der venöse Abfluss aus dem Kopf wird behindert. Unter 15 cmH₂O ist der Effekt meist klein, bei gestörter Autoregulation und hohem PEEP steigt der ICP.']
+      },
+      q: 'Kreislauf: PMC11032173, PMC4096289; Niere, Leber, ICP, ADH und ANP: Deranged Physiology. Best PEEP: Suter 1975.' },
+    { id: 'elv', t: 'Ein-Lungen-Ventilation und HPV', sub: 'Shunt durch die obere Lunge und was gegen Hypoxämie hilft', h: 560, start: 'shunt',
+      svg: () => box('mass1', 180, 34, 344, ['Obere Lunge: O₂-Insufflation, CPAP 5–10 cmH₂O,', 'Pulmonalarterie abklemmen'], 'z') + arr('mass1', [[236, 58], [236, 84]]) +
+        g('shunt', '<path class="lu ge" d="M150 96Q236 70 322 96Q338 128 318 152Q236 170 154 152Q134 128 150 96Z"/>', 'a') + txt('shunt', 236, 112, ['Obere Lunge, nicht', 'belüftet: Shunt'], 'middle') +
+        g('unten', '<path class="lu" d="M142 262Q236 232 330 262Q352 306 330 342Q236 366 142 342Q120 306 142 262Z"/>', 'a') + txt('unten', 236, 290, ['Untere Lunge, beatmet:', 'bekommt den Großteil', 'des Blutes'], 'middle') +
+        linie('shunt', 'M46 184V140H118', 'ro3') + arr('shunt', [[118, 140], [140, 140]]) + linie('unten', 'M46 232V302H112', 'ro') + arr('unten', [[114, 302], [130, 302]]) + box('art', 46, 208, 84, ['A. pulmo-', 'nalis'], 'b') +
+        box('hpv', 78, 82, 130, ['HPV: Gefäß eng'], 'b') + arr('hpv', [[78, 98], [78, 130]], { zu: true }) +
+        box('hemm', 236, 206, 232, ['Schwächen die HPV: Nitro, PGI₂,', 'Ca-Antagonisten, Hypokapnie'], 'm') + arr('hemm', [[120, 198], [104, 198], [104, 100]], { zu: true }) +
+        box('mass2', 180, 404, 344, ['Untere Lunge: Tubuslage prüfen, FiO₂ hoch,', 'rekrutieren, moderater PEEP'], 'z') + arr('mass2', [[236, 380], [236, 356]]) +
+        box('peep', 92, 474, 168, ['Zu viel PEEP unten:', 'Blut weicht nach oben'], 'k') + box('kein', 272, 474, 160, ['Propofol, Barbiturate:', 'HPV bleibt'], 'b') +
+        box('vol', 180, 532, 344, 'Volatile: in vitro schwächer, klinisch kaum relevant'),
+      s: {
+        shunt: ['Obere Lunge', 'Sie wird durchblutet, aber nicht belüftet. Rechnerisch wäre der Shunt etwa 50 %. Schwerkraft, HPV und Kollaps senken ihn auf rund 20 bis 30 %.'],
+        art: ['Lungenarterie', 'Das ganze HZV des rechten Herzens verteilt sich auf beide Lungen. Je mehr durch die beatmete Lunge fließt, desto höher der paO₂.'],
+        unten: ['Untere Lunge', 'Sie übernimmt den ganzen Gasaustausch, neigt aber zu Atelektasen und Ödem.'],
+        hpv: ['Hypoxische pulmonale Vasokonstriktion', 'Auslöser ist der niedrige alveoläre pO₂. Sie beginnt in Sekunden, die erste Phase ist nach 5 bis 20 Minuten voll da, eine zweite nach 1 bis 2 Stunden. Sie lenkt Blut in belüftete Areale und senkt die venöse Beimischung. Sie wirkt lokal, auch ohne Nerven.'],
+        hemm: ['Schwächen die HPV', 'Nitroglyzerin, Nitroprussid, Prostazyklin i.v. und Kalziumantagonisten erweitern auch die Gefäße der nicht belüfteten Lunge, der Shunt steigt. Hypokapnie schwächt die HPV, Hyperkapnie verstärkt sie eher.'],
+        kein: ['Kein Einfluss', 'Propofol, Barbiturate und Benzodiazepine schwächen die HPV nicht.'],
+        vol: ['Volatile Anästhetika', 'Im Labor hemmen sie die HPV dosisabhängig. In klinischen Dosen ist die Oxygenierung unter TIVA nicht verlässlich besser.'],
+        mass1: ['Maßnahmen oben', 'O₂ oder CPAP bringt Sauerstoff an das Shuntblut, ohne die Lunge stark zu blähen. Das Abklemmen der Pulmonalarterie schaltet den Shunt aus, belastet aber das rechte Herz.'],
+        mass2: ['Maßnahmen unten', 'Zuerst Tubuslage kontrollieren und FiO₂ erhöhen. Dann vorsichtig rekrutieren und mit moderatem PEEP offen halten. Reicht das nicht: zwischendurch beide Lungen beatmen.'],
+        peep: ['Zu viel PEEP', 'Er drückt die Kapillaren der beatmeten Lunge zu. Der Totraum steigt und das Blut weicht in die obere Lunge aus.']
+      },
+      q: 'HPV und Ein-Lungen-Ventilation: PMC8579502. Barbiturate, Benzodiazepine und Shuntgröße: Fachwissen.' },
+    { id: 'kalium', t: 'Kalium: Verschiebung und EKG', sub: 'Was Kalium in die Zelle zieht oder herauslässt', h: 520, start: 'zelle',
+      svg: () => { const e = (k, y, t, w) => `<path class="gr" d="M8 ${y}H200"/>` + welle(k, 8, 200, y, w, 'kv') + txt(k, 212, y - 40, t);
+        return g('zelle', '<rect class="lu" x="122" y="28" width="116" height="196" rx="30"/>', 'a') + txt('zelle', 180, 98, ['Zelle:', 'K⁺ ca. 140', 'mmol/l'], 'middle') + txt('zelle', 180, 18, 'Plasma: K⁺ 3,5–5', 'middle') +
+          box('insulin', 48, 46, 88, 'Insulin') + box('beta', 48, 98, 88, ['β₂-', 'Agonisten']) + box('alk', 48, 158, 88, ['Alkalose,', 'Hypokapnie']) +
+          arr('insulin', [[92, 46], [136, 46]]) + arr('beta', [[92, 98], [130, 98]]) + arr('alk', [[92, 158], [130, 158]]) +
+          box('azid', 312, 46, 88, 'Azidose', 'k') + box('sch', 312, 98, 88, ['Succinyl-', 'cholin'], 'm') + box('zerfall', 312, 158, 88, ['Zellzerfall,', 'MH'], 'k') + arr('azid', [[224, 46], [268, 46]]) + arr('sch', [[230, 98], [268, 98]]) + arr('zerfall', [[230, 158], [268, 158]]) +
+          txt('insulin', 48, 210, 'hinein: K⁺ ↓', 'middle') + txt('azid', 312, 210, 'heraus: K⁺ ↑', 'middle') +
+          '<text class="ft" x="8" y="250">EKG</text>' +
+          e('hypo', 316, ['Hypokaliämie:', 'T flach, ST gesenkt,', 'U-Welle, QT(U) lang'], [[7, 32, 7], [-4, 64, 2.5], [44, 70, 3.2], [-10, 76, 3], [-6, 96, 16], [5, 118, 9], [12, 148, 9]]) + txt('hypo', 148, 296, 'U', 'middle') +
+          e('norm', 396, ['Normal'], [[7, 40, 7], [-4, 66, 2.5], [44, 72, 3.2], [-10, 78, 3], [13, 122, 11]]) +
+          e('hyper', 476, ['Hyperkaliämie:', 'T spitz, P flach,', 'QRS breit, PR lang'], [[2.5, 24, 9], [-5, 62, 5], [36, 72, 7], [-14, 86, 6], [38, 122, 7]]) +
+          txt('ther', 8, 508, 'Therapie: Calcium, Insulin + Glukose, Salbutamol'); },
+      s: {
+        zelle: ['Verteilung', 'Etwa 98 % des Kaliums liegen in den Zellen. Kleine Verschiebungen ändern den Plasmaspiegel stark.'],
+        insulin: ['Insulin', 'Aktiviert die Na⁺/K⁺-Pumpe und zieht Kalium in die Zelle. Bei Insulingabe deshalb Kalium kontrollieren.'],
+        beta: ['β₂-Agonisten', 'Adrenalin, Salbutamol und Fenoterol treiben Kalium über die Na⁺/K⁺-Pumpe in die Zelle. β-Blocker wirken umgekehrt.'],
+        alk: ['Alkalose', 'Zellen geben H⁺ ab und nehmen K⁺ auf, auch bei Hyperventilation. Faustregel: pH + 0,1 bedeutet K⁺ etwa − 0,5 mmol/l, mit großer Streuung.'],
+        azid: ['Azidose', 'Zellen nehmen H⁺ auf und geben K⁺ ab. Am deutlichsten ist das bei mineralischer metabolischer Azidose, bei Laktatazidose gering.'],
+        sch: ['Succinylcholin', 'Lässt K⁺ aus der Muskelzelle strömen, normal rund 0,5 mmol/l. Nach Verbrennung, Denervierung oder langer Immobilisation kann es lebensbedrohlich werden.'],
+        zerfall: ['Zellzerfall', 'Rhabdomyolyse, Tumorlyse, Hämolyse oder maligne Hyperthermie setzen Kalium frei.'],
+        hypo: ['Hypokaliämie', 'T flacht ab, ST sinkt, eine U-Welle erscheint. T und U verschmelzen, das QT-Intervall wirkt verlängert.'],
+        norm: ['Normales EKG', 'Zum Vergleich.'],
+        hyper: ['Hyperkaliämie', 'Zuerst wird T hoch und spitz, dann flacht P ab und PR wird länger. Ein breiter QRS-Komplex ist ein Notfall: Es drohen Sinuswelle, Kammerflimmern und Asystolie. Das EKG kann trotz hohem Kalium normal sein.'],
+        ther: ['Therapie der Hyperkaliämie', 'Calcium schützt das Herz in Minuten, senkt das Kalium aber nicht. Insulin mit Glukose und β₂-Agonisten verschieben K⁺ in die Zelle, Bikarbonat vor allem bei Azidose. Entfernt wird es durch Diurese oder Dialyse.']
+      },
+      q: 'Potassium Disorders, Am Fam Physician 2015 (Ursachen, EKG, Therapie). Laktatazidose, Succinylcholin und Faustregel: Fachwissen.' },
+    { id: 'fetal', t: 'Fetaler Kreislauf', sub: 'Drei Kurzschlüsse und was bei der Geburt passiert', h: 566, start: 'fo',
+      svg: () => box('lunge', 180, 36, 200, ['Lunge: Widerstand hoch,', 'wenig Durchblutung']) +
+        box('ra', 84, 214, 104, ['Rechter', 'Vorhof']) + box('la', 276, 214, 104, ['Linker', 'Vorhof']) + arr('fo', [[136, 214], [224, 214]]) + txt('fo', 180, 192, ['Foramen'], 'middle') + txt('fo', 180, 238, 'ovale', 'middle') +
+        arr('rv', [[84, 238], [84, 268]]) + box('rv', 84, 292, 104, ['Rechter', 'Ventrikel']) + arr('lv', [[276, 238], [276, 268]]) + box('lv', 276, 292, 104, ['Linker', 'Ventrikel']) +
+        box('pa', 84, 126, 104, ['Pulmonal-', 'arterie']) + arr('rv', [[32, 292], [14, 292], [14, 126], [32, 126]]) + box('ao', 276, 126, 104, 'Aorta') + arr('lv', [[328, 292], [346, 292], [346, 126], [328, 126]]) +
+        arr('da', [[136, 126], [224, 126]]) + txt('da', 180, 114, 'Ductus', 'middle') + txt('da', 175, 146, 'arteriosus', 'middle') +
+        arr('lunge', [[100, 102], [100, 60]], { d: true }) + arr('lunge', [[260, 60], [260, 84], [219, 84], [219, 176], [240, 176], [240, 190]], { d: true }) +
+        box('dv', 84, 384, 118, ['V. cava inferior,', 'Ductus venosus']) + arr('dv', [[25, 384], [6, 384], [6, 214], [32, 214]]) +
+        box('leber', 196, 384, 72, 'Leber') + arr('leber', [[160, 384], [143, 384]]) +
+        box('plaz', 180, 490, 220, ['Plazenta:', 'Widerstand niedrig'], 'z') + arr('uv', [[84, 466], [84, 408]]) + txt('uv', 94, 432, ['1 Nabelvene,', 'O₂-reich']) + arr('uv', [[180, 424], [190, 424], [190, 400]]) +
+        linie('ua', 'M310 142V160H354V490', '') + arr('ua', [[354, 490], [290, 490]]) + txt('ua', 346, 432, ['2 Nabelarterien,', 'O₂-arm'], 'end') +
+        box('geburt', 180, 542, 348, 'Geburt: PVR fällt, SVR steigt, Kurzschlüsse zu', 'k'),
+      s: {
+        plaz: ['Plazenta', 'Gasaustauschorgan des Feten mit sehr niedrigem Widerstand. Deshalb ist der periphere Widerstand insgesamt niedrig.'],
+        uv: ['Nabelvene', 'Eine Vene bringt das O₂-reiche Blut (Sättigung etwa 70 bis 80 %) zum Feten.'],
+        dv: ['Ductus venosus', 'Führt Nabelvenenblut an der Leber vorbei zur V. cava inferior. Beim menschlichen Feten sind es etwa 20 bis 30 %, ältere Angaben um 50 % stammen aus Tierversuchen. Er schließt sich in den ersten ein bis zwei Wochen.'],
+        leber: ['Leber', 'Der größere Teil des Nabelvenenbluts fließt durch die Leber.'],
+        ra: ['Rechter Vorhof', 'Das O₂-reiche Blut aus der unteren Hohlvene wird zum Foramen ovale gelenkt, das O₂-arme aus der oberen in den rechten Ventrikel.'],
+        fo: ['Foramen ovale', 'Rechts-links-Shunt: O₂-reiches Blut gelangt direkt nach links und zu Herz und Hirn. Es schließt nach der Geburt funktionell, bleibt aber bei etwa jedem Vierten durchgängig.'],
+        la: ['Linker Vorhof', 'Vor der Geburt niedriger Druck, weil aus der Lunge wenig Blut kommt. Nach der Geburt steigt er und drückt das Foramen ovale zu.'],
+        lv: ['Linker Ventrikel', 'Versorgt vor allem Herz und Hirn mit dem besser oxygenierten Blut.'],
+        rv: ['Rechter Ventrikel', 'Beide Ventrikel arbeiten parallel. Der rechte pumpt mehr als der linke.'],
+        pa: ['Pulmonalarterie', 'Der hohe Lungenwiderstand lenkt das Blut in den Ductus arteriosus.'],
+        lunge: ['Lunge', 'Flüssigkeitsgefüllt und hypoxisch: hoher Gefäßwiderstand. Nur etwa ein Zehntel des Blutes in der Pulmonalarterie fließt hindurch.'],
+        da: ['Ductus arteriosus', 'Rechts-links-Shunt von der Pulmonalarterie zur Aorta, rund 90 % des Blutes. Nach der Geburt schließen ihn der höhere pO₂ und fallende Prostaglandine in Stunden bis Tagen. Prostaglandin E₁ hält ihn offen.'],
+        ao: ['Aorta', 'Versorgt den Körper und über die Nabelarterien die Plazenta.'],
+        ua: ['Nabelarterien', 'Zwei Arterien führen O₂-armes Blut zur Plazenta.'],
+        geburt: ['Umstellung bei der Geburt', 'Mit den ersten Atemzügen fällt der pulmonale Widerstand, ohne Plazenta steigt der periphere. Der linke Vorhofdruck übersteigt den rechten. Hypoxie, Azidose und Hypothermie können den fetalen Kreislauf zurückbringen.']
+      },
+      q: 'Part One LITFL: Foetal Circulation; PMC7265763. Anteil im Ductus venosus: Kiserud 2000 (doi 10.1016/s0002-9378(00)70504-7).' },
+    { id: 'fallot', t: 'Fallot-Tetralogie', sub: 'Vier Fehlbildungen und das Gleichgewicht von SVR und PVR', h: 430, start: 'shunt',
+      svg: () => `<path class="lung" d="M30 116V214Q34 262 170 268Q306 262 316 214V116"/><path class="wand" d="M168 268V178"/>` + g('rvh', '<path class="dick" d="M30 116V214Q34 256 158 264"/>', 'a') +
+        txt('rvh', 100, 214, ['Rechter Ventrikel,', 'hypertrophiert'], 'middle') + '<text class="ft" x="244" y="222" text-anchor="middle">Linker Ventrikel</text>' +
+        g('ps', '<path class="enge" d="M58 20V74Q82 84 58 96V116M112 20V74Q88 84 112 96V116"/>', 'a') + txt('ps', 85, 46, ['Pulmo-', 'nalis'], 'middle') + arr('ps', [[85, 118], [85, 78]], { d: true }) + txt('ps', 4, 100, 'Stenose') +
+        g('ao', '<path class="wand" d="M146 116V20M214 116V20"/>', 'a') + txt('ao', 180, 40, ['Aorta,', 'reitend'], 'middle') + arr('ao', [[222, 178], [196, 76]]) +
+        arr('shunt', [[116, 180], [164, 76]]) + txt('vsd', 178, 164, 'VSD') + txt('shunt', 226, 64, ['Rechts-links-', 'Shunt: Zyanose']) +
+        box('svr', 92, 306, 168, ['SVR fällt:', 'Shunt nimmt zu'], 'k') + box('pvr', 268, 306, 168, ['PVR oder Stenose', 'nimmt zu: Shunt ↑'], 'k') +
+        box('gut', 180, 366, 344, ['Günstig: SVR halten (Phenylephrin), PVR senken,', 'Volumen, Ketamin'], 'z') + txt('anfall', 180, 414, 'Hypoxischer Anfall: Therapie antippen', 'middle'),
+      s: {
+        ps: ['Pulmonalstenose', 'Obstruktion im Ausflusstrakt des rechten Ventrikels, oft muskulär (infundibulär) und dann wechselnd stark. Sie bestimmt die Zyanose.'],
+        vsd: ['Ventrikelseptumdefekt', 'Groß, die Drücke in beiden Ventrikeln gleichen sich an. Dann entscheidet der Widerstand, wohin das Blut fließt.'],
+        ao: ['Reitende Aorta', 'Sie sitzt über dem Defekt und nimmt Blut aus beiden Ventrikeln auf.'],
+        rvh: ['Rechtsherzhypertrophie', 'Folge der Druckbelastung des rechten Ventrikels.'],
+        shunt: ['Rechts-links-Shunt', 'O₂-armes Blut fließt an der Lunge vorbei in die Aorta. Das Ausmaß hängt am Verhältnis von SVR zu Ausflusswiderstand und PVR.'],
+        svr: ['SVR fällt', 'Vasodilatatoren, tiefe Narkose oder rückenmarknahe Verfahren: Das Blut nimmt den leichteren Weg in die Aorta, die Sättigung fällt.'],
+        pvr: ['PVR steigt', 'Hypoxie, Hyperkapnie, Azidose und hohe Beatmungsdrücke oder PEEP erhöhen den Widerstand der Lunge. Schmerz und Katecholamine verengen zusätzlich den Ausflusstrakt.'],
+        gut: ['Günstig', 'SVR halten oder heben, gut füllen, hoher FiO₂ und Normokapnie. Ketamin erhält den SVR.'],
+        anfall: ['Hypoxischer Anfall', '100 % O₂, Knie an die Brust (SVR ↑), Volumen, Phenylephrin. Ein β-Blocker oder Opioid löst den Spasmus im Ausflusstrakt.']
+      },
+      q: 'NYSORA: Tetralogy of Fallot. PEEP und Mechanik des Shunts: Fachwissen. Vorhöfe sind nicht gezeichnet.' }
   ];
   const by = Object.fromEntries(BILDER.map(b => [b.id, b]));
   /* Zeichnung mit hervorgehobenem Schritt */
