@@ -49,15 +49,17 @@
     const old = S.s[id], r = old ? { ...old } : { l: 0, n: 0, f: 0 };
     if (!ok) { r.l = 0; r.f++; }
     else if (o.rep) r.l = Math.max(1, Math.min(r.l, 1));               // Wiederholung in derselben Runde zählt nicht als Fortschritt
-    else if (sure) r.l = old ? (old.due <= today ? Math.min(old.l + 1, IV.length - 1) : old.l) : 3;
+    else if (sure) r.l = old ? (old.due <= today || old.l < 2 ? Math.min(Math.max(old.l + 1, 2), IV.length - 1) : old.l) : 3;
     else r.l = old ? Math.max(1, Math.min(old.l, 2)) : 1;
     r.n++; r.t = Math.max(now, old ? old.t + 1 : 0); r.g = ok ? (sure ? 'S' : 'g') : (sure ? 'X' : 'x');
     if (o.rep && ok && old && old.g === 'X') r.g = 'X';                // bleibt bis zum nächsten Termin als riskant markiert
-    r.due = !(ok && sure && old && old.due > today && !o.rep) ? today + IV[r.l] : old.due;
+    r.due = !(ok && sure && old && old.due > today && old.l >= 2 && !o.rep) ? today + IV[r.l] : old.due;
     S.s[id] = r; return r;
   }
-  /* 0 neu, 1 wacklig, 2 im Aufbau, 3 sitzt */
-  const mastery = r => !r ? 0 : r.l === 0 ? 1 : r.l < 4 ? 2 : 3;
+  /* Sicher und richtig gewusst. Wiederholung in derselben Runde (Stufe 1) zählt nicht. Kommt nicht mehr von selbst dran. */
+  const fertig = r => !!r && r.g === 'S' && r.l >= 2;
+  /* 0 neu, 1 wacklig, 2 im Aufbau, 3 sicher gewusst */
+  const mastery = r => !r ? 0 : fertig(r) ? 3 : r.l === 0 ? 1 : 2;
 
   function count(S, dev, today, ok, round) {
     const k = dayKey(today), d = S.d[k] || (S.d[k] = {}), e = d[dev] || (d[dev] = { n: 0, r: 0, k: 0 });
@@ -92,8 +94,10 @@
 
   /* ---------- Reihenfolge einer Runde ---------- */
   function shuffle(a, rnd = Math.random) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-  const dueList = (D, S, today, qs = D.q) => { const o = []; for (const q of qs) for (const a of q.a) { const r = S.s[a.id]; if (r && r.due <= today) o.push(a); } return o.sort((x, y) => (S.s[y.id].g === 'X') - (S.s[x.id].g === 'X') || S.s[x.id].due - S.s[y.id].due); };
-  /* Fällige zuerst und gemischt; neue Fragen bleiben als Block von Aussagen zusammen, Kapitel wechseln sich ab. */
+  const dueList = (D, S, today, qs = D.q) => { const o = []; for (const q of qs) for (const a of q.a) { const r = S.s[a.id]; if (r && !fertig(r) && r.due <= today) o.push(a); } return o.sort((x, y) => (S.s[y.id].g === 'X') - (S.s[x.id].g === 'X') || S.s[x.id].due - S.s[y.id].due); };
+  /* Sicher Gewusstes, nur auf Wunsch: am längsten Überfälliges zuerst */
+  const sicherList = (D, S) => D.q.flatMap(q => q.a).filter(a => fertig(S.s[a.id])).sort((x, y) => S.s[x.id].due - S.s[y.id].due);
+  /* Ziel ist ein voller Durchgang: Neues zuerst, Falsches und Geratenes dazwischen; neue Fragen bleiben als Block von Aussagen zusammen, Kapitel wechseln sich ab. */
   function plan(D, S, today, o = {}) {
     const qs = o.qs || D.q, due = dueList(D, S, today, qs), max = o.max || 80, rnd = o.rnd || Math.random;
     const skip = o.qs ? 0 : (S.c.buch ? S.c.buch.v : 0);              // bis hierhin im Buch gelernt: nicht als neu anbieten
@@ -106,8 +110,8 @@
     }
     const out = []; let i = 0, j = 0;
     while (out.length < max && (i < due.length || j < blocks.length)) {
-      for (let c = 0; c < 6 && i < due.length; c++) out.push(due[i++]);
       if (j < blocks.length) out.push(...blocks[j++]);
+      for (let c = 0; c < 4 && i < due.length; c++) out.push(due[i++]);
     }
     return out;
   }
@@ -120,6 +124,6 @@
   /* Notiz: "[A!] Text || Quelle". Buchstabe = Belegstufe, ! = Buchlösung vermutlich falsch */
   function notiz(h) { const m = String(h || '').match(/^\[([A-Z])(!?)(~?)\]\s*([\s\S]*?)(?:\s*\|\|\s*([\s\S]*))?$/); return h ? (m ? { st: m[1], x: !!m[2], alt: !!m[3], t: m[4], q: m[5] || '' } : { st: '', x: false, alt: false, t: h, q: '' }) : null; }
 
-  root.Core = { notiz, parse, grade, mastery, count, dayActive, streak, merge, stable, leer, plan, dueList, shuffle, dayNum, dayKey, chem, norm, IV };
+  root.Core = { notiz, parse, grade, mastery, fertig, sicherList, count, dayActive, streak, merge, stable, leer, plan, dueList, shuffle, dayNum, dayKey, chem, norm, IV };
   if (typeof module !== 'undefined') module.exports = root.Core;
 })(typeof window !== 'undefined' ? window : globalThis);

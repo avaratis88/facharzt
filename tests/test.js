@@ -60,7 +60,13 @@ const D = C.parse(TXT), H = 20000;
     const m = C.merge(A, B); assert.equal(m.s['1a'].g, 'X'); assert.ok(m.s['1b']); assert.equal(Object.keys(m.d[C.dayKey(H)]).length, 2); assert.equal(m.h.k.del, 1);
     assert.equal(C.stable(m), C.stable(C.merge(B, A))); assert.equal(C.stable(m), C.stable(C.merge(m, A)));
   });
-  await t('Rundenplan', () => { const S = C.leer(); assert.equal(C.plan(D, S, H).length, 10); C.grade(S, '2a', false, true, { today: H - 1 }); C.grade(S, '2b', false, false, { today: H - 5 }); assert.deepEqual(C.plan(D, S, H).slice(0, 2).map(a => a.id), ['2a', '2b']); S.c.buch = { v: 1, t: 1 }; assert.ok(!C.plan(D, S, H).some(a => a.q.n === 1)); assert.equal(C.plan(D, S, H, { qs: [D.q[0]] }).length, 5); });
+  await t('Sicher Gewusstes kommt nur auf Wunsch', () => {
+    const S = C.leer(); C.grade(S, '1a', true, true, { today: H }); assert.ok(C.fertig(S.s['1a'])); assert.equal(C.dueList(D, S, H + 500).length, 0); assert.ok(!C.plan(D, S, H + 500).some(a => a.id === '1a')); assert.deepEqual(C.sicherList(D, S).map(a => a.id), ['1a']);
+    C.grade(S, '1b', true, false, { today: H }); assert.ok(!C.fertig(S.s['1b'])); assert.equal(C.dueList(D, S, H + 2).length, 1);
+    C.grade(S, '1c', false, false, { today: H }); C.grade(S, '1c', true, true, { today: H, rep: true }); assert.ok(!C.fertig(S.s['1c']), 'Zweiter Anlauf zählt nicht');
+    C.grade(S, '1c', true, true, { today: H + 1 }); assert.ok(C.fertig(S.s['1c'])); C.grade(S, '1a', false, true, { today: H + 9 }); assert.ok(!C.fertig(S.s['1a']));
+  });
+  await t('Rundenplan', () => { const S = C.leer(); assert.equal(C.plan(D, S, H).length, 10); C.grade(S, '2a', false, true, { today: H - 1 }); C.grade(S, '2b', false, false, { today: H - 5 }); assert.deepEqual(C.plan(D, S, H).map(a => a.id).filter(x => x === '2a' || x === '2b'), ['2a', '2b']); assert.ok(!S.s[C.plan(D, S, H)[0].id], 'Neues zuerst'); S.c.buch = { v: 1, t: 1 }; assert.ok(!C.plan(D, S, H).some(a => a.q.n === 1)); assert.equal(C.plan(D, S, H, { qs: [D.q[0]] }).length, 5); });
   await t('Text', () => { assert.equal(C.chem('paCO2, HCO3, O2-Gabe, α2, H2-Blocker, O25'), 'paCO₂, HCO₃, O₂-Gabe, α₂, H2-Blocker, O25'); const s = 'CO2 H2CO3 N2O β1'; assert.equal(C.chem(s).length, s.length); });
   await t('Abgleich zweier Geräte mit Konflikt', async () => {
     const f = {}; let k = 0, w = 0; const ad = stoer => ({ list: async () => Object.fromEntries(Object.entries(f).map(([n, x]) => [n, x.sha])), read: async n => f[n].t, write: async (n, t2, sha) => { if (stoer) { stoer(); stoer = null; } if ((f[n] || {}).sha !== sha) { const e = new Error(); e.status = 409; throw e; } w++; f[n] = { t: t2, sha: 's' + ++k }; } });

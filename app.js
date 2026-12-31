@@ -37,7 +37,7 @@
   const gemerkt = id => !!(S.m[id] && S.m[id].on);
   const merke = id => { S.m[id] = { on: !gemerkt(id), t: Date.now() }; save(); toast(gemerkt(id) ? 'Gemerkt' : 'Nicht mehr gemerkt'); };
   const stern = (id, was) => `<button class="rund stern" data-stern="${id}" aria-pressed="${gemerkt(id)}" aria-label="${was} merken">${I('stern')}</button>`;
-  function zelle(q) { let m = 0, n = 0, X = false; for (const a of q.a) { const r = S.s[a.id]; if (r) { n++; m += C.mastery(r); if (r.g === 'X') X = true; } } const v = !n ? 0 : m / q.a.length; return { c: (!n ? (q.n <= buchBis() ? 'buch' : '') : v >= 2.6 ? 's3' : v >= 1.4 ? 's2' : 's1') + (X ? ' X' : '') }; }
+  function zelle(q) { let m = 0, n = 0, X = false; for (const a of q.a) { const r = S.s[a.id]; if (r) { n++; m += C.mastery(r); if (r.g === 'X') X = true; } } const v = !n ? 0 : m / q.a.length; return { c: (!n ? (q.n <= buchBis() ? 'buch' : '') : v === 3 ? 's3' : v >= 1.4 ? 's2' : 's1') + (X ? ' X' : '') }; }
   const marken = aid => Object.entries(S.h).filter(([, h]) => h.a === aid && !h.del).map(([k, h]) => ({ k, ...h }));
   /* Kommentar mit Markierungen. Die Stelle wird über den Text gesucht, damit sie Korrekturen der Inhalte übersteht. */
   function komm(a) {
@@ -76,16 +76,17 @@
   function vHeute() {
     const h = heute(), due = C.dueList(D, S, h), X = D.q.flatMap(q => q.a).filter(a => S.s[a.id] && S.s[a.id].g === 'X'), se = C.streak(S, h), bb = buchBis();
     const neu = D.q.reduce((n, q) => n + (q.n > bb ? q.a.filter(a => !S.s[a.id]).length : 0), 0), mo = h - (new Date().getDay() + 6) % 7;
-    const heuteN = Object.values(S.d[C.dayKey(h)] || {}).reduce((n, e) => n + e.n, 0), sitzt = Object.values(S.s).filter(r => C.mastery(r) === 3).length;
+    const heuteN = Object.values(S.d[C.dayKey(h)] || {}).reduce((n, e) => n + e.n, 0), sicher = C.sicherList(D, S).length, alle = D.q.length * 5;
     const nq = D.q.find(q => q.n > bb && q.a.some(a => !S.s[a.id]));
     app.innerHTML = `<div class="kopf"><h1>${se > 1 ? se + ' Lerntage in Folge' : se === 1 ? 'Erster Lerntag' : 'Heute anfangen'}</h1><button class="rund" data-ein aria-label="Einstellungen">${I('rad')}</button></div>
       <div class="woche" aria-label="Lerntage dieser Woche">${['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((t, i) => `<div class="${C.dayActive(S, mo + i) ? 'an ' : ''}${mo + i === h ? 'heute' : ''}"><i>${C.dayActive(S, mo + i) ? '✓' : ''}</i>${t}</div>`).join('')}</div>
-      <button class="etikett" data-runde>5-Minuten-Runde<small>${due.length ? due.length + (due.length === 1 ? ' Aussage' : ' Aussagen') + ' zur Wiederholung' + (neu ? ', dazu neue' : '') : neu ? 'Neue Aussagen, Kapitel gemischt' : 'Heute ist nichts fällig'}</small></button>
+      <button class="etikett" data-runde>5-Minuten-Runde<small>${neu ? 'Neue Aussagen, Kapitel gemischt' + (due.length ? ', dazu ' + due.length + ' zur Wiederholung' : '') : due.length ? due.length + (due.length === 1 ? ' Aussage' : ' Aussagen') + ' zur Wiederholung' : 'Heute ist nichts fällig'}</small></button>
       <div style="margin-top:22px">
       ${nq ? `<button class="zeile" data-weiter><span><b>${bb ? 'Weiter im Buch' : 'Der Reihe nach lernen'}</b><small>ab Frage ${nq.n}, Seite ${nq.p}, ${T(absVon(nq).t)}</small></span>${I('pf', 'pfeil')}</button>` : ''}
       ${X.length ? `<button class="zeile" data-risk><span><b>Sicher, aber falsch</b><small>Hier täuscht dich dein Gefühl</small></span><span class="zahl" style="flex:none">${X.length}</span>${I('pf', 'pfeil')}</button>` : ''}
+      ${sicher ? `<button class="zeile" data-sicher><span><b>Sicher Gewusstes wiederholen</b><small>Nur wenn du willst, kommt sonst nicht mehr dran</small></span><span class="zahl" style="flex:none">${sicher}</span>${I('pf', 'pfeil')}</button>` : ''}
       <button class="zeile" data-buch><span><b>Buchseite eintragen</b><small>${bb ? 'Im Buch gelernt bis Frage ' + bb + ' (Seite ' + D.q.find(q => q.n === bb).p + ')' : 'Schon im Buch gelernt? Ab deiner Seite weitermachen'}</small></span>${I('pf', 'pfeil')}</button></div>
-      <h2>${sitzt ? sitzt + ' von ' + D.q.length * 5 + ' Aussagen sitzen' : 'Deine Landkarte'}</h2>
+      <h2>${sicher >= alle ? 'Durchgang geschafft' : 'Erster Durchgang'}</h2><p style="margin:0 0 8px">${sicher} von ${alle} Aussagen sicher gewusst</p><div class="lauf" style="margin-bottom:16px"><i style="width:${100 * sicher / alle}%"></i></div>
       <button class="mini" data-tab="karte" aria-label="Kapitel öffnen">${D.q.map(q => `<i class="${zelle(q).c}"></i>`).join('')}</button>
       <p class="leise" style="margin-top:10px">${heuteN ? 'Heute beantwortet: ' + heuteN + '. ' : ''}Ein einzelner freier Tag unterbricht die Serie nicht.</p>`;
   }
@@ -102,12 +103,13 @@
       e.innerHTML = `<p class="leise" style="margin:14px 0">${o.length} ${o.length === 1 ? 'Frage' : 'Fragen'}</p>` + o.slice(0, 60).map(frZeile).join('') + (o.length > 60 ? '<p class="leise">Weitere Treffer ausgeblendet. Suche eingrenzen.</p>' : ''); return;
     }
     const L = (c, t) => `<span><i class="z ${c}"></i>${t}</span>`;
-    e.innerHTML = `<div class="legende">${L('', 'neu')}${buchBis() ? L('buch', 'im Buch gelernt') : ''}${L('s1', 'wacklig')}${L('s2', 'im Aufbau')}${L('s3', 'sitzt')}${L('X', 'sicher, aber falsch')}</div>` + D.kap.map(k => {
+    e.innerHTML = `<div class="legende">${L('', 'neu')}${buchBis() ? L('buch', 'im Buch gelernt') : ''}${L('s1', 'wacklig')}${L('s2', 'im Aufbau')}${L('s3', 'alle sicher gewusst')}${L('X', 'sicher, aber falsch')}</div>` + D.kap.map(k => {
       const ab = D.abs.filter(a => a.k === k.id), qs = ab.flatMap(a => a.q);
-      return `<div class="kap"><h2>${k.id}  ${T(k.t)}</h2><button class="kn" data-kap="${k.id}">Lernen</button></div>` + ab.map(a => `<section class="absatz">${ab.length > 1 ? `<header><div><h3>${T(a.t)}</h3><span class="leise">${stat(a.q)}</span></div><button class="kn text" data-abs="${a.id}">Lernen</button></header>` : `<p class="leise">${stat(qs)}</p>`}<div class="netz">${a.q.map(q => `<button class="z ${zelle(q).c}" data-q="${q.n}" aria-label="Frage ${q.n}">${q.n}</button>`).join('')}</div></section>`).join('');
+      return `<div class="kap"><h2>${k.id}  ${T(k.t)}${ab.length > 1 ? `<small class="leise" style="display:block;font-weight:400">${kst(qs)}</small>` : ''}</h2><button class="kn" data-kap="${k.id}">Lernen</button></div>` + ab.map(a => `<section class="absatz">${ab.length > 1 ? `<header><div><h3>${T(a.t)}</h3><span class="leise">${stat(a.q)}</span></div><button class="kn text" data-abs="${a.id}">Lernen</button></header>` : `<p class="leise">${stat(qs)}</p>`}<div class="netz">${a.q.map(q => `<button class="z ${zelle(q).c}" data-q="${q.n}" aria-label="Frage ${q.n}">${q.n}</button>`).join('')}</div></section>`).join('');
     }).join('') + (D.st.length ? `<div class="kap"><h2>9  Klinische Studien</h2></div>${D.st.map(s => `<button class="zeile" data-studie="${s.id}"><span><b>${T(s.t)}</b><small>${esc(s.zit.split(/\(\d{4}\)/)[0].split(',')[0])}, ${(s.zit.match(/\((\d{4})\)/) || [])[1] || ''}</small></span>${I('pf', 'pfeil')}</button>`).join('')}` : '');
   }
-  const stat = qs => { const n = qs.length * 5, b = qs.reduce((s, q) => s + q.a.filter(a => S.s[a.id]).length, 0), k = qs.reduce((s, q) => s + q.a.filter(a => C.mastery(S.s[a.id]) === 3).length, 0); return `${qs.length} Fragen, ${b ? `${Math.round(100 * b / n)} % gesehen, ${Math.round(100 * k / n)} % sitzen` : buchBis() >= qs[qs.length - 1].n ? 'im Buch gelernt' : 'noch neu'}`; };
+  const kst = qs => `${qs.reduce((s, q) => s + q.a.filter(a => C.fertig(S.s[a.id])).length, 0)} von ${qs.length * 5} Aussagen sicher`;
+  const stat = qs => { const n = qs.length * 5, b = qs.reduce((s, q) => s + q.a.filter(a => S.s[a.id]).length, 0), k = qs.reduce((s, q) => s + q.a.filter(a => C.mastery(S.s[a.id]) === 3).length, 0); return `${qs.length} Fragen, ${b ? `${k} von ${n} Aussagen sicher` : buchBis() >= qs[qs.length - 1].n ? 'im Buch gelernt' : 'noch neu'}`; };
   const frZeile = q => `<button class="zeile" data-q="${q.n}"><span><b>${T(q.t)}</b><small>Frage ${q.n}, Seite ${q.p}, ${T(absVon(q).t)}</small></span>${I('pf', 'pfeil')}</button>`;
 
   function vVisuell() {
@@ -145,13 +147,13 @@
       `<div class="pad"><button data-ant="1s">Richtig<small>sicher</small></button><button data-ant="0s">Falsch<small>sicher</small></button><button class="ger" data-ant="1g">Richtig<small>geraten</small></button><button class="ger" data-ant="0g">Falsch<small>geraten</small></button></div>`, rkopf());
   }
   function antwort(v) {
-    const a = R.q[R.i], buchOk = (v[0] === '1') === a.r, anders = strittig(a) && !buchOk, ok = buchOk || anders, sure = v[1] === 's' && !anders, h = heute();
+    const a = R.q[R.i], buchOk = (v[0] === '1') === a.r, anders = strittig(a) && !buchOk, ok = buchOk || anders, sure = v[1] === 's', h = heute();
     R.vor = { s: S.s[a.id], d: JSON.stringify(S.d), q: R.q.slice(), w: { ...R.wdh } };
     const rep = !!R.wdh[a.id], r = C.grade(S, a.id, ok, sure, { rep }); C.count(S, dev, h, ok);
     R.log.push({ a, ok, sure, rep });
     if (!ok && (R.wdh[a.id] || 0) < 2) { R.wdh[a.id] = (R.wdh[a.id] || 0) + 1; R.q.splice(Math.min(R.q.length, R.i + (sure ? 4 : 7)), 0, a); }
     save(); R.z = 'antwort';
-    const tage = r.due - h, wann = !ok ? 'Kommt gleich noch einmal und morgen wieder.' : tage === 1 ? 'Kommt morgen wieder.' : `Kommt in ${tage} Tagen wieder.`;
+    const tage = r.due - h, wann = C.fertig(r) ? 'Sicher gewusst, kommt nicht mehr von selbst.' : !ok ? 'Kommt gleich noch einmal und morgen wieder.' : tage === 1 ? 'Kommt morgen wieder.' : `Kommt in ${tage} Tagen wieder.`;
     const t = anders ? 'Anders als im Buch, zählt nicht als Fehler.' : ok ? (sure ? 'Stimmt.' : 'Richtig geraten.') : (sure ? 'Sicher, aber falsch.' : 'Daneben.');
     rahmen(`<p class="stamm">${T(a.q.t)}</p><p class="aussage" lang="de" style="font-size:21px">${T(a.t)}</p>
       <div class="urteil ${ok ? 'gut' : 'weg'}" role="status">${I(ok ? 'ja' : 'nein')}<div>${t} ${anders ? 'Buchlösung' : 'Die Aussage ist'}${anders ? ': ' : ' '}${a.r ? 'richtig' : 'falsch'}.<small>${wann}</small></div></div>
@@ -166,7 +168,7 @@
     R.z = 'ende'; const e = R.log.filter(x => !x.rep), ok = e.filter(x => x.ok).length, w = [...new Map(e.filter(x => !x.ok).map(x => [x.a.id, x])).values()], h = heute();
     if (R.min && R.rest <= 0 || R.i >= R.q.length) C.count(S, dev, h, true, true);
     save(); syncNow();
-    const mor = D.q.reduce((n, q) => n + q.a.filter(a => S.s[a.id] && S.s[a.id].due <= h + 1).length, 0), se = C.streak(S, h);
+    const mor = D.q.reduce((n, q) => n + q.a.filter(a => S.s[a.id] && !C.fertig(S.s[a.id]) && S.s[a.id].due <= h + 1).length, 0), se = C.streak(S, h);
     rahmen(`<p class="gross">${ok} von ${e.length}</p><p>beim ersten Anlauf richtig</p><div class="spur" aria-hidden="true">${e.map(x => `<i class="${x.ok ? '' : 'f'}">${x.ok ? '✓' : '✕'}</i>`).join('')}</div>
       <p>${se > 0 ? (se === 1 ? 'Der erste Lerntag steht.' : `${se} Lerntage in Folge.`) + ' ' : ''}${mor ? `Bis morgen sind ${mor} ${mor === 1 ? 'Aussage' : 'Aussagen'} zur Wiederholung dran.` : 'Morgen ist nichts fällig.'}</p>
       ${w.length ? '<h2>Noch offen</h2>' + w.map(x => `<button class="zeile" data-q="${x.a.q.n}"><span><b>${T(x.a.t)}</b><small>${x.sure ? 'Sicher, aber falsch. ' : ''}${T(x.a.q.t)}</small></span>${I('pf', 'pfeil')}</button>`).join('') : ''}`,
@@ -174,7 +176,7 @@
   }
   function schliessen() { clearInterval(uhr); R = null; lern.hidden = true; lern.innerHTML = ''; document.body.style.overflow = ''; render(); }
 
-  const lernSet = (t, qs) => { const l = C.plan(D, S, heute(), { qs, max: 100 }); if (l.length) return runde(t, l); runde(t + ', Wiederholung', C.shuffle(qs.flatMap(q => q.a)).slice(0, 40)); };
+  const lernSet = (t, qs) => { const l = C.plan(D, S, heute(), { qs, max: 100 }); if (l.length) return runde(t, l); const w = qs.flatMap(q => q.a).filter(a => !C.fertig(S.s[a.id])); if (w.length) return runde(t, C.shuffle(w)); runde(t + ', Wiederholung', C.shuffle(qs.flatMap(q => q.a)).slice(0, 40)); };
 
   /* ---------- Blätter ---------- */
   let ruf = null;
@@ -302,6 +304,7 @@
     if (has('stern')) { merke(d.stern); document.querySelectorAll(`[data-stern="${d.stern}"]`).forEach(x => x.setAttribute('aria-pressed', gemerkt(d.stern))); return; }
     if (has('runde')) return runde('5-Minuten-Runde', C.plan(D, S, heute()), { min: 5 });
     if (has('weiter')) { const bb = buchBis(); return runde(bb ? 'Weiter im Buch' : 'Der Reihe nach', D.q.filter(q => q.n > bb).flatMap(q => q.a.filter(a => !S.s[a.id])).slice(0, 100)); }
+    if (has('sicher')) return runde('Sicher Gewusstes', C.sicherList(D, S).slice(0, 40));
     if (has('risk')) return runde('Sicher, aber falsch', D.q.flatMap(q => q.a).filter(a => S.s[a.id] && S.s[a.id].g === 'X'));
     if (has('kap')) return lernSet(D.kap.find(k => k.id === d.kap).t, D.abs.filter(a => a.k === d.kap).flatMap(a => a.q));
     if (has('abs')) { const a = D.abs.find(a => a.id === d.abs); return lernSet(a.t, a.q); }
