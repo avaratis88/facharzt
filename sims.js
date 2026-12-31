@@ -138,7 +138,72 @@
     }
   };
 
+  /* 9 Anflutung volatiler Anästhetika: zwei Kompartimente, schematisch */
+  const GA = [['Desfluran', .45, 14], ['Sevofluran', .65, 4], ['Isofluran', 1.4, 3], ['Halothan', 2.4, 2], ['Lachgas', .47, 100]];
+  const an = {
+    f(t, s) { /* t in min, liefert FA/FI */
+      const l = GA[s.g][1], Va = s.v / 1000, Q = s.q / 10, FRC = 2.5, Vg = 40 * l;
+      let A = 0, V = 0; const dt = .002;
+      for (let u = 0; u < t; u += dt) {
+        const auf = Q * l * (A - V);
+        A += ((Va * (1 - A) - auf) / FRC) * dt; V += (auf / Vg) * dt;
+        if (A > 1) A = 1; if (A < 0) A = 0;
+      }
+      return A;
+    },
+    zeit(s, ziel) { let t = 0; const dt = .05; while (t < 30 && an.f(t, s) < ziel) t += dt; return t; }
+  };
+  /* 10 Arterielle Druckmessung: Schlauch-Druckwandler als gedämpfter Schwinger */
+  const dr = {
+    welle(u) { return u < .07 ? Math.sin(Math.PI / 2 * u / .07) : u < .13 ? 1 - .1 * (u - .07) / .06 : u < .3 ? .9 - .58 * (u - .13) / .17 : u < .33 ? .32 - .1 * (u - .3) / .03 : u < .36 ? .22 + .13 * (u - .33) / .03 : .35 * Math.exp(-(u - .36) * 2.6) - .02; },
+    ko: null,
+    harm() { if (dr.ko) return dr.ko; const N = 256, k = []; for (let n = 0; n <= 10; n++) { let a = 0, b = 0; for (let i = 0; i < N; i++) { const u = i / N, v = dr.welle(u); a += v * Math.cos(2 * Math.PI * n * u) * 2 / N; b += v * Math.sin(2 * Math.PI * n * u) * 2 / N; } k.push([n ? a : a / 2, n ? b : 0]); } return dr.ko = k; },
+    p(u, s, echt) {
+      const k = dr.harm(), f = s.f / 60; let v = k[0][0];
+      for (let n = 1; n <= 10; n++) { let [a, b] = k[n], ph = 0, g = 1; if (!echt) { const r = n * f / s.fn; g = 1 / Math.sqrt((1 - r * r) ** 2 + (2 * s.d / 100 * r) ** 2); ph = Math.atan2(2 * s.d / 100 * r, 1 - r * r); } const w = 2 * Math.PI * n * u; v += g * (a * Math.cos(w - ph) + b * Math.sin(w - ph)); }
+      return s.dia + v * (s.sys - s.dia);
+    },
+    werte(s, echt) { let hi = -1e9, lo = 1e9, m = 0; const N = 400; for (let i = 0; i < N; i++) { const v = dr.p(i / N, s, echt); if (v > hi) hi = v; if (v < lo) lo = v; m += v / N; } return [hi, lo, m]; }
+  };
+
   root.SIMS = [
+    { id: 'anflut', t: 'Anflutung volatiler Anästhetika', sub: 'Löslichkeit, Ventilation und HZV bestimmen FA/FI', re: 'Blut-Gas-Verteilungskoeffizient|Anfluten|Anflutung|Abfluten|zweiter Gaseffekt|Konzentrationseffekt',
+      init: { g: 1, v: 5000, q: 50 }, seg: ['g', GA.map(g => g[0])],
+      sl: [['v', 'Alveoläre Ventilation', 2000, 9000, 250, 0, 'ml/min'], ['q', 'HZV', 20, 100, 5, 1, 'l/min', s => de(s.q / 10, 1) + ' l/min']],
+      draw(s) {
+        const g = plot({ x: [0, 20], y: [0, 100], xl: 'Minuten', yl: 'FA/FI in %', xt: [0, 5, 10, 15, 20], yt: [0, 25, 50, 75, 100] }), n = { ...s, v: 5000, q: 50 };
+        return g.wrap((s.v !== 5000 || s.q !== 50 ? g.line(t => 100 * an.f(t, n), 'ref', 60) : '') + g.line(t => 100 * an.f(t, s), 'cu', 60) + g.dot(5, 100 * an.f(5, s)), 'Anflutungskurve ' + GA[s.g][0]);
+      },
+      out: s => [['Blut-Gas-Koeffizient', de(GA[s.g][1], 2)], ['FA/FI nach 5 min', de(100 * an.f(5, s)) + ' %'], ['bis FA/FI 0,5', de(an.zeit(s, .5), 1) + ' min']],
+      say(s) {
+        const l = GA[s.g][1], t = [l < .7 ? 'Wenig löslich: Das Blut nimmt kaum etwas auf, der alveoläre Partialdruck steigt schnell.' : l < 1.5 ? 'Mittlere Löslichkeit: Die Anflutung dauert spürbar länger.' : 'Gut löslich: Das Blut saugt das Gas weg, die alveoläre Konzentration bleibt lange niedrig. Ein- und Ausleitung sind langsam.'];
+        if (s.v > 5500) t.push('Mehr Ventilation füllt die FRC schneller nach: schnellere Anflutung, bei gut löslichen Gasen besonders deutlich.');
+        if (s.v < 4500) t.push('Weniger Ventilation bremst die Anflutung.');
+        if (s.q > 55) t.push('Hohes HZV trägt mehr Gas ab: langsamere Anflutung.');
+        if (s.q < 45) t.push('Niedriges HZV, etwa im Schock, lässt den alveolären Partialdruck schneller steigen. Die Narkose vertieft sich rascher als erwartet.');
+        return t.join(' ');
+      },
+      ta: [['Zeige, dass Halothan auch bei hoher Ventilation langsamer anflutet als Desfluran bei normaler (FA/FI nach 5 min).', s => s.g === 3 && s.v >= 8000 && an.f(5, s) < an.f(5, { g: 0, v: 5000, q: 50 })], ['Bring Sevofluran mit niedrigem HZV in 5 Minuten über FA/FI 0,8.', s => s.g === 1 && s.q <= 30 && s.v === 5000 && an.f(5, s) > .8], ['Finde heraus, wie stark das HZV bei Isofluran wirkt: FA/FI nach 5 Minuten um mindestens 0,1 verändern, nur über das HZV.', s => s.g === 2 && s.v === 5000 && Math.abs(an.f(5, s) - an.f(5, { ...s, q: 50 })) >= .1]],
+      src: 'Vereinfachtes Zwei-Kompartiment-Modell (Lunge mit FRC 2,5 l, ein Gewebekompartiment) mit frei gewählten Zahlen; es zeigt die Richtung, nicht exakte Zeiten. Blut-Gas-Koeffizienten: Desfluran 0,45, Lachgas 0,47, Sevofluran 0,65, Isofluran 1,4, Halothan 2,4 (Wikipedia Blood–gas partition coefficient; Xenon 0,14, Methoxyfluran 12). Konzentrations- und zweiter Gaseffekt sind nicht abgebildet.' },
+
+    { id: 'arterie', t: 'Arterielle Druckmessung', sub: 'Resonanz und Dämpfung des Schlauchsystems', re: 'Resonanzfrequenz|Dämpfung|Schlauch-?/?Druckwandler|arteriellen Drucks? benutzt',
+      init: { fn: 20, d: 60, f: 70, sys: 120, dia: 70 }, 
+      sl: [['fn', 'Resonanzfrequenz', 4, 40, 1, 0, 'Hz'], ['d', 'Dämpfung', 5, 120, 5, 2, '', s => de(s.d / 100, 2)], ['f', 'Herzfrequenz', 40, 160, 5, 0, '/min']],
+      draw(s) {
+        const g = plot({ x: [0, 2], y: [0, 200], xl: 'Herzschläge', yl: 'Druck in mmHg', xt: [0, 1, 2], yt: [0, 50, 100, 150, 200] });
+        return g.wrap(g.line(u => dr.p(u, s, true), 'ref', 400) + g.line(u => dr.p(u, s, false), 'cu', 400), 'Arterielle Druckkurve, gemessen und echt');
+      },
+      out(s) { const [hi, lo] = dr.werte(s), [h2, l2, m2] = dr.werte(s, true); return [['Gemessen', de(hi) + '/' + de(lo)], ['Echt', de(h2) + '/' + de(l2)], ['MAP', de(dr.werte(s)[2]) + ' mmHg']]; },
+      say(s) {
+        const [hi, lo] = dr.werte(s), [h2, l2] = dr.werte(s, true), d = s.d / 100, t = [];
+        t.push(d < .4 ? 'Zu wenig gedämpft: Die Kurve schwingt über, der systolische Wert wird zu hoch und zeigt Nachschwinger.' : d > .8 ? 'Überdämpft: Die Kurve ist rund und träge, systolisch zu niedrig, diastolisch zu hoch. Ursache sind Luftblasen, ein Thrombus, ein Knick oder ein zu weicher Schlauch.' : 'Dämpfung im brauchbaren Bereich, etwa 0,6 bis 0,7.');
+        if (s.fn < 12) t.push('Die Resonanzfrequenz liegt zu nahe an den Oberwellen der Druckkurve (langer, weicher Schlauch, Luftblasen): Das System schwingt mit.');
+        else if (s.fn >= 24) t.push('Hohe Resonanzfrequenz: kurzer, steifer Schlauch mit engem Lumen und ohne Luftblasen.');
+        t.push('Der Mitteldruck bleibt fast richtig, Fehler trifft vor allem Systole und Diastole: ' + de(hi - h2) + ' und ' + de(lo - l2) + ' mmHg.');
+        return t.join(' ');
+      },
+      ta: [['Erzeuge ein Überschwingen: systolisch mindestens 15 mmHg zu hoch.', s => dr.werte(s)[0] - dr.werte(s, true)[0] >= 15], ['Dämpfe so stark, dass die Systole mindestens 10 mmHg zu niedrig gemessen wird.', s => dr.werte(s, true)[0] - dr.werte(s)[0] >= 10], ['Zeige, dass der Mitteldruck dabei fast stimmt: Abweichung unter 3 mmHg, während systolisch mindestens 10 mmHg danebenliegt.', s => Math.abs(dr.werte(s)[2] - dr.werte(s, true)[2]) < 3 && Math.abs(dr.werte(s)[0] - dr.werte(s, true)[0]) >= 10]],
+      src: 'Das Messsystem ist als gedämpfter Schwinger zweiter Ordnung gerechnet, die Druckkurve aus zehn Oberwellen eines schematischen Pulses. Anforderungen und optimale Dämpfung um 0,6 bis 0,7: Gardner, Anesthesiology 1981 (PMID 7469106). Gestrichelt: echter Druck.' },
     { id: 'kl', t: 'Klappenfehler', sub: 'Druck-Volumen-Schleife bei Stenose und Insuffizienz', re: 'Aorten(klappen)?stenose|Aorten(klappen)?insuffizienz|Mitral(klappen)?stenose|Mitral(klappen)?insuffizienz',
       init: { k: 0, g: 80, f: 70, r: 100, v: 100 }, seg: ['k', ['AS', 'AI', 'MS', 'MI']],
       sl: [['g', 'Schweregrad', 0, 100, 10, 0, '%'], ['f', 'Herzfrequenz', 40, 140, 5, 0, '/min'], ['r', 'Peripherer Widerstand', 50, 160, 10, 0, '%'], ['v', 'Füllung (Volumen)', 60, 140, 10, 0, '%']],
@@ -170,7 +235,7 @@
         return g.wrap(g.line(p => o2.sat(p), 'ref') + g.line(p => o2.sat(p, f), 'cu') + `<path class="hl" d="M${g.X(s.p)} ${g.Y(0)}V${g.Y(v)}H${g.X(0)}"/>` + g.dot(s.p, v) + (P < 105 ? `<path class="p5" d="M${g.X(P)} ${g.Y(0)}V${g.Y(50)}"/>` + g.txt(P, 6, 'P50', 'lb', s.p > P && s.p < P + 14 ? 'end' : 'start', s.p > P && s.p < P + 14 ? -6 : 6) : ''), 'O2-Bindungskurve, P50 ' + de(P) + ' mmHg');
       },
       out: s => [['P50', de(o2.p50(s), 1) + ' mmHg'], ['Sättigung bei pO2 ' + s.p, de(o2.sat(s.p, o2.f(s))) + ' %'], ['Wirksamer pH', de(o2.ph(s), 2)]],
-      say(s) { const d = o2.p50(s) - 26.86; const a = o2.sat(95, o2.f(s)) - o2.sat(40, o2.f(s)), n = o2.sat(95) - o2.sat(40); return Math.abs(d) < .7 ? 'Normale Lage. Die gestrichelte Vergleichskurve liegt darunter.' : (d > 0 ? 'Rechtsverschiebung: Hämoglobin gibt O2 leichter ab.' : 'Linksverschiebung: Hämoglobin hält O2 fester.') + ` Zwischen pO2 95 und 40 mmHg werden ${de(a)} statt ${de(n)} Sättigungsprozente frei.`; },
+      say(s) { const d = o2.p50(s) - 26.86; const a = o2.sat(95, o2.f(s)) - o2.sat(40, o2.f(s)), n = o2.sat(95) - o2.sat(40); return Math.abs(d) < .7 ? 'Normale Lage: Die Kurve deckt die gestrichelte Vergleichskurve genau ab.' : (d > 0 ? 'Rechtsverschiebung: Hämoglobin gibt O2 leichter ab.' : 'Linksverschiebung: Hämoglobin hält O2 fester.') + ` Zwischen pO2 95 und 40 mmHg werden ${de(a)} statt ${de(n)} Sättigungsprozente frei.`; },
       ta: [['Bring den P50 allein über den pCO2 auf mindestens 32 mmHg.', s => o2.p50(s) >= 32 && s.ph === 7.4 && s.T === 37], ['Kühle auf 32 °C oder darunter und gleiche die Linksverschiebung über den pH wieder aus (P50 26 bis 28).', s => s.T <= 32 && Math.abs(o2.p50(s) - 27) <= 1], ['Finde eine Lage, in der bei pO2 60 mmHg weniger als 85 % gesättigt sind.', s => s.p === 60 && o2.sat(60, o2.f(s)) < 85]],
       src: 'Kurve nach Severinghaus (J Appl Physiol 1979), Verschiebung nach Kelman (J Appl Physiol 1966): pO2 × 10^[0,024 (37 − T) + 0,40 (pH − 7,40) + 0,06 (log 40 − log pCO2)]. 2,3-DPG ist nicht im Modell. Ein Anstieg verschiebt nach rechts.' },
 
@@ -237,6 +302,6 @@
       ta: [['ICP 30: Wie hoch muss der MAP mindestens sein, damit der CPP 60 erreicht?', s => s.i === 30 && cb.cpp(s) === 60], ['Zeige, warum ein MAP von 70 beim Hypertoniker zu niedrig sein kann (ICP 10).', s => s.h && s.m === 70 && s.i === 10], ['Senke die Durchblutung nur über den paCO2 auf höchstens 30.', s => s.c < 40 && !s.z && cb.cpp(s) >= 75 && cb.f(cb.cpp(s), s) <= 30]],
       src: 'Schematisch nach dem klassischen Lassen-Konzept (Plateau 50 bis 150 mmHg). Die Grenzen schwanken individuell stark, neuere Arbeiten sehen die untere eher höher. CO2-Reaktivität mit 3 % je mmHg angesetzt.' }
   ];
-  root.SimModel = { o2, sb, fs, ka, tof, mac, cb, kl, KN, KP };
+  root.SimModel = { o2, sb, fs, ka, tof, mac, cb, kl, an, dr, KN, KP };
   if (typeof module !== 'undefined') module.exports = { SIMS: root.SIMS, ...root.SimModel };
 })(typeof window !== 'undefined' ? window : globalThis);

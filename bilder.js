@@ -189,7 +189,7 @@
       svg: () => `<text class="ft" x="8" y="75">+20 mV</text><text class="ft" x="8" y="267">−90 mV</text>` +
         linie('p4 k2', 'M10 246H86') + linie('p0 k1', 'M86 246L94 72') + linie('p1', 'M94 72Q98 100 112 100') + linie('p2 k4', 'M112 100Q190 100 214 122') + linie('p3 k3', 'M214 122C240 146 240 240 280 246') + linie('p4 k2', 'M280 246H350') +
         linie('tdp', 'M216 116C270 122 284 226 330 240', 'ge') +
-        txt('p0 k1', 80, 142, ['Phase 0', 'Na⁺ ein'], 'end') + txt('p1', 104, 68, 'Phase 1: K⁺ aus') + txt('p2 k4', 110, 128, ['Phase 2', 'Ca²⁺ ein,', 'K⁺ aus']) + txt('p3 k3', 226, 196, ['Phase 3', 'K⁺ aus'], 'end') + txt('p4 k2', 350, 268, 'Phase 4: Ruhe', 'end') + txt('tdp', 262, 112, 'verlängert') +
+        txt('p0 k1', 80, 142, ['Phase 0', 'Na⁺ ein'], 'end') + txt('p1', 104, 68, 'Phase 1: K⁺ aus') + txt('p2 k4', 110, 128, ['Phase 2', 'Ca²⁺ ein,', 'K⁺ aus']) + txt('p3 k3', 226, 196, ['Phase 3', 'K⁺ aus'], 'end') + txt('p4 k2', 350, 268, 'Phase 4: Ruhe', 'end') + txt('tdp', 262, 112, 'verlängert') + txt('', 356, 32, ['Klasse antippen: zeigt,', 'auf welche Phase', 'sie wirkt'], 'end') +
         box('k1', 92, 316, 166, ['Klasse I: Na⁺-Kanal', 'Lidocain, Chinidin'], 'm') + box('k2', 268, 316, 166, ['Klasse II: β-Blocker', 'Metoprolol'], 'm') +
         box('k3', 92, 374, 166, ['Klasse III: K⁺-Kanal', 'Amiodaron, Sotalol'], 'm') + box('k4', 268, 374, 166, ['Klasse IV: Ca²⁺-Kanal', 'Verapamil'], 'm') +
         box('tdp', 180, 438, 342, ['Aktionspotenzial verlängert, QT lang:', 'Nachdepolarisation, Torsade de pointes'], 'k'),
@@ -209,7 +209,7 @@
 
     { id: 'nephron', t: 'Diuretika am Nephron', sub: 'Wer wo angreift und was mit K⁺ und Ca²⁺ passiert', h: 366, start: 'henle',
       svg: () => g('glom', '<circle class="li ro2" cx="32" cy="60" r="17"/>', 'a') + linie('prox', 'M52 60H112', 'ro') + linie('ab', 'M112 60V250A24 24 0 0 0 160 250V236', 'ro') + linie('henle', 'M160 236V60', 'ro') + linie('dist', 'M160 60H298', 'ro') + linie('sam', 'M298 60V300', 'ro') + arr('sam', [[298, 306], [298, 334]]) + `<text class="ft" x="298" y="354" text-anchor="middle">Urin</text>` +
-        txt('prox', 76, 34, 'Proximal', 'middle') + txt('dist', 232, 34, 'Distaler Tubulus: NCC', 'middle') + txt('henle', 136, 300, 'Henle-Schleife', 'middle') + txt('sam', 308, 180, ['Sam-', 'mel-', 'rohr']) +
+        txt('prox', 78, 34, 'Proximal: 65 % Na⁺', 'middle') + txt('dist', 228, 34, 'Distal: NCC, 5–10 %', 'middle') + txt('henle', 134, 300, 'Henle-Schleife: 25 %', 'middle') + txt('sam', 290, 304, 'Sammelrohr', 'end') +
         box('acet', 53, 122, 98, 'Acetazolamid', 'm') + arr('acet', [[70, 107], [70, 70]], { zu: true }) + box('mannit', 42, 196, 66, 'Mannit', 'm') + arr('mannit', [[75, 196], [103, 196]], { zu: true }) +
         box('furo', 232, 186, 84, 'Furosemid', 'm') + arr('furo', [[190, 186], [169, 186]], { zu: true }) + txt('furo', 232, 220, 'NKCC2', 'middle') +
         box('thia', 232, 118, 84, 'Thiazide', 'm') + arr('thia', [[232, 102], [232, 70]], { zu: true }) +
@@ -580,7 +580,207 @@
         gut: ['Günstig', 'SVR halten oder heben, gut füllen, hoher FiO₂ und Normokapnie. Ketamin erhält den SVR.'],
         anfall: ['Hypoxischer Anfall', '100 % O₂, Knie an die Brust (SVR ↑), Volumen, Phenylephrin. Ein β-Blocker oder Opioid löst den Spasmus im Ausflusstrakt.']
       },
-      q: 'NYSORA: Tetralogy of Fallot. PEEP und Mechanik des Shunts: Fachwissen. Vorhöfe sind nicht gezeichnet.' }
+      q: 'NYSORA: Tetralogy of Fallot. PEEP und Mechanik des Shunts: Fachwissen. Vorhöfe sind nicht gezeichnet.' },
+    { id: 'kehlkopf', t: 'Kehlkopf', sub: 'Muskeln, Nerven, Höhe und Cormack-Lehane', h: 596, start: 'pca',
+      svg: () => { const stimm = (k, x, d) => g(k, `<path class="st2" d="M${x - 2 - d} 42L${x - 6 - 2 * d} 124M${x + 2 + d} 42L${x + 6 + 2 * d} 124"/><path class="li" d="M${x - 44} 34Q${x} 18 ${x + 44} 34"/><path class="li" d="M${x - 30} 130Q${x} 142 ${x + 30} 130"/>`, 'a');
+        const cor = (k, i, t, inn) => { const x = 46 + i * 84, y = 436; return g(k, `<ellipse class="lu" cx="${x}" cy="${y}" rx="34" ry="42"/>` + inn(x, y), 'a') + `<text class="ft" x="${x}" y="${y + 58}" text-anchor="middle">${t}</text>`; };
+        return feld(4, 4, 352, 160, 'Stimmritze von oben', 12, 20) +
+          stimm('pca', 92, 14) + stimm('lca', 268, 0) + txt('pca', 92, 158, 'offen', 'middle') + txt('lca', 268, 158, 'geschlossen', 'middle') +
+          arr('pca', [[150, 84], [184, 84]], { beide: true }) +
+          box('pca', 92, 196, 168, ['M. cricoarytenoideus', 'posterior: öffnet']) + box('lca', 268, 196, 168, ['M. cricoarytenoideus', 'lateralis: schließt']) +
+          box('rec', 92, 254, 168, ['N. laryngeus', 'recurrens']) + box('sup', 268, 254, 168, ['N. laryngeus', 'superior']) +
+          arr('rec', [[92, 230], [92, 214]], { beide: true }) + arr('lca', [[268, 230], [268, 214]], { beide: true }) +
+          box('rec', 92, 306, 168, ['alle Muskeln außer', 'M. cricothyroideus'], 'f') + box('sup', 268, 306, 168, ['extern: M. crico-', 'thyroideus'], 'f') +
+          box('hoehe', 180, 352, 344, ['Erwachsener C5, Neugeborenes C3; eng: Glottis,', 'beim Kind Ringknorpel']) +
+          '<text class="ft" x="8" y="390">Cormack und Lehane</text>' +
+          cor('c1', 0, 'I', (x, y) => `<path class="st2" d="M${x - 3} ${y - 24}L${x - 9} ${y + 22}M${x + 3} ${y - 24}L${x + 9} ${y + 22}"/><path class="li" d="M${x - 22} ${y - 30}Q${x} ${y - 40} ${x + 22} ${y - 30}"/>`) +
+          cor('c2', 1, 'II', (x, y) => `<path class="st2" d="M${x - 6} ${y}L${x - 9} ${y + 22}M${x + 6} ${y}L${x + 9} ${y + 22}"/><path class="li ep" d="M${x - 26} ${y - 12}Q${x} ${y + 10} ${x + 26} ${y - 12}"/>`) +
+          cor('c3', 2, 'III', (x, y) => `<path class="li ep" d="M${x - 26} ${y + 4}Q${x} ${y + 28} ${x + 26} ${y + 4}"/>`) +
+          cor('c4', 3, 'IV', (x, y) => `<path class="li ep" d="M${x - 24} ${y + 26}Q${x} ${y + 12} ${x + 24} ${y + 26}"/>`) +
+          box('c3', 180, 528, 344, ['III und IV: schwierige Laryngoskopie,', 'Videolaryngoskop oder alternatives Vorgehen'], 'k') +
+          box('laehmung', 180, 574, 344, 'Beidseitige Recurrensparese: Stimmritze eng', 'k'); },
+      s: {
+        pca: ['M. cricoarytenoideus posterior', 'Der einzige Öffner. Er zieht die Stimmbänder auseinander (Abduktion), also der Atemmuskel des Kehlkopfs.'],
+        lca: ['Schließer', 'M. cricoarytenoideus lateralis, M. arytenoideus und M. thyroarytenoideus adduzieren. Der M. cricothyroideus spannt die Stimmbänder.'],
+        rec: ['N. laryngeus recurrens', 'Motorisch für alle Kehlkopfmuskeln außer dem M. cricothyroideus. Sensibel versorgt er die Schleimhaut unterhalb der Stimmbänder. Er ist ein Ast des N. vagus.'],
+        sup: ['N. laryngeus superior', 'Der Ramus internus versorgt die Schleimhaut sensibel bis zu den Stimmbändern, der Ramus externus motorisch den M. cricothyroideus. Beide Äste kommen vom N. vagus. Die Tonsillen gehören dagegen zum N. glossopharyngeus, das vordere Zungendrittel zum N. lingualis (V3).'],
+        hoehe: ['Höhe und engste Stelle', 'Beim Erwachsenen liegt der Kehlkopf etwa in Höhe C5 (insgesamt C4 bis C6), beim Neugeborenen rund zwei Wirbel höher. Engste Stelle ist beim Erwachsenen die Stimmritze, beim Kleinkind klassisch der Ringknorpel.'],
+        c1: ['Grad I', 'Die Stimmritze ist ganz einsehbar.'],
+        c2: ['Grad II', 'Nur der hintere Teil der Stimmritze mit den Aryknorpeln ist zu sehen.'],
+        c3: ['Grad III', 'Nur die Epiglottis, kein Anteil der Stimmritze.'],
+        c4: ['Grad IV', 'Auch die Epiglottis fehlt, nur der weiche Gaumen ist sichtbar. Einen Grad V gibt es nicht.'],
+        laehmung: ['Recurrensparese', 'Akut beidseitig droht Stridor und Atemnot, weil die Stimmbänder in Mittelstellung stehen. Chronisch beidseitig atrophiert die Muskulatur, die Stimmritze bleibt dadurch offener, die Stimme ist aber heiser.']
+      },
+      q: 'Muskeln, Nerven und Höhe: Wikipedia Larynx (Stand 2026), gegengelesen mit dem Buch. Cormack und Lehane: Originaleinteilung mit vier Graden. Zeichnung schematisch.' },
+    { id: 'chemo', t: 'Chemorezeptoren', sub: 'Peripher und zentral: Reize, Nerven und Gewichtung', h: 470, start: 'pchr',
+      svg: () => box('reiz1', 76, 26, 140, ['pO₂ ↓'], 'k') + box('reiz2', 244, 26, 196, ['pCO₂ ↑, pH ↓'], 'k') +
+        arr('reiz1', [[76, 42], [76, 76]]) + arr('reiz2', [[244, 42], [244, 76]]) + arr('reiz2', [[300, 36], [340, 36], [340, 204]]) +
+        box('pchr', 150, 100, 292, ['Periphere Chemorezeptoren:', 'Glomus caroticum, Aortenbogen']) +
+        arr('n9', [[76, 124], [76, 160]]) + txt('n9', 84, 148, 'IX') + arr('n10', [[224, 124], [224, 160]]) + txt('n10', 232, 148, 'X') +
+        box('nts', 150, 184, 292, 'Ncl. tractus solitarius') +
+        box('zchr', 236, 232, 236, ['Zentrale Chemorezeptoren:', 'Medulla, Liquor-H⁺']) + arr('zchr', [[236, 256], [236, 290]]) +
+        arr('pchr', [[150, 208], [150, 290]]) +
+        box('atem', 180, 314, 344, 'Atemantrieb: Atemzugvolumen und Frequenz ↑', 'z') +
+        box('anteil', 180, 374, 344, ['CO₂-Antwort: zentral etwa 80 %, peripher 20 %.', 'Hypoxie-Antwort: nur peripher'], 'f') +
+        box('druck', 92, 434, 168, ['RR unter ca. 60 mmHg:', 'pCHR feuern'], 'k') + box('fluss', 268, 434, 168, ['höchster Blutfluss', 'pro Gramm'], 'b'),
+      s: {
+        pchr: ['Periphere Chemorezeptoren', 'Glomus caroticum an der Karotisgabel und Glomera am Aortenbogen. Sie messen den physikalisch gelösten O₂, also den pO₂, nicht die Sättigung. Bei CO-Vergiftung schlagen sie deshalb nicht an.'],
+        zchr: ['Zentrale Chemorezeptoren', 'An der ventralen Medulla. Sie reagieren auf H⁺ im Liquor, also indirekt auf den pCO₂, und gar nicht auf Hypoxie.'],
+        reiz1: ['Hypoxie', 'Nur die peripheren Rezeptoren antworten. Fallen sie aus, etwa nach beidseitiger Karotisoperation, fehlt der hypoxische Atemantrieb.'],
+        reiz2: ['Hyperkapnie und Azidose', 'Beide Gruppen antworten, zentral deutlich stärker. Die peripheren antworten dafür schneller, in Sekunden.'],
+        n9: ['N. glossopharyngeus', 'Führt die Fasern vom Glomus caroticum. Gleicher Weg wie beim Karotissinus-Barorezeptor.'],
+        n10: ['N. vagus', 'Führt die Fasern vom Aortenbogen.'],
+        nts: ['Ncl. tractus solitarius', 'Hier enden Chemo- und Barorezeptoren gemeinsam.'],
+        atem: ['Antwort', 'Die Atmung nimmt zu. Dazu kommen Kreislaufreflexe: Sympathikus und Vasokonstriktion steigen.'],
+        anteil: ['Gewichtung', 'Für die CO₂-Antwort tragen die zentralen Rezeptoren den größeren Teil. Das Buch nennt dagegen 30 % Ausfall nach Denervierung des Glomus caroticum.'],
+        druck: ['Blutdruckabfall', 'Unter etwa 60 mmHg sinkt der pO₂ im Glomus selbst, es feuert und verstärkt den Sympathikus.'],
+        fluss: ['Durchblutung', 'Das Glomus caroticum hat bezogen auf sein Gewicht den höchsten Blutfluss des Körpers. Dadurch misst es den arteriellen pO₂ praktisch unverfälscht.']
+      },
+      q: 'Lage und Nerven: Wikipedia Peripheral chemoreceptors. Anteil an der CO₂-Antwort: Binks, Pulmonary Physiology 2022 (siehe Notiz zu Frage 50) und Duffin, J Appl Physiol 2010 (PMC2853205), laut PubMed.' },
+    { id: 'koronar', t: 'Koronarperfusion und O₂-Bedarf', sub: 'Angebot in der Diastole, Bedarf in der Systole', h: 470, start: 'druck',
+      svg: () => { const Y = 150, p = (k, d, c) => linie(k, d, c);
+        return '<text class="ft" x="8" y="22">Druck</text>' +
+          p('ao', 'M30 96L46 92Q58 60 76 58Q96 60 110 72L120 84Q126 74 134 80Q150 86 200 90Q270 94 340 98', 'kv') + txt('ao', 350, 84, 'Aorta', 'end') +
+          p('lv', 'M30 142L46 62Q54 50 68 54Q92 60 106 70L118 136Q122 146 140 146Q240 148 340 142', 'kv2') + txt('lv', 240, 132, 'LV', 'middle') +
+          `<path class="feld0" d="M120 30V160M30 160H340"/><text class="ft" x="74" y="178" text-anchor="middle">Systole</text><text class="ft" x="230" y="178" text-anchor="middle">Diastole</text>` +
+          g('fluss', `<rect class="band" x="122" y="186" width="218" height="22" rx="6"/><rect class="band2" x="30" y="186" width="90" height="22" rx="6"/>`, 'a') +
+          txt('fluss', 230, 202, 'linke Koronarien: Fluss vor allem jetzt', 'middle') +
+          box('druck', 180, 240, 344, ['Perfusionsdruck =', 'diastolischer Aortendruck − LVEDP']) +
+          arr('druck', [[180, 264], [180, 282]]) +
+          box('tachy', 72, 310, 128, ['Tachykardie:', 'Diastole kurz'], 'k') + box('lvedp', 212, 310, 128, ['LVEDP ↑,', 'Nachlast ↑'], 'k') + box('hypo', 324, 310, 56, ['pCO₂', '↓'], 'k') +
+          arr('tachy', [[72, 326], [72, 352]]) + arr('lvedp', [[212, 326], [212, 352]]) + arr('hypo', [[324, 326], [324, 352]]) +
+          box('angebot', 180, 376, 344, 'Angebot sinkt', 'k') +
+          box('bedarf', 180, 428, 344, ['Bedarf steigt: Frequenz, Wandspannung', '(Vor- und Nachlast), Kontraktilität'], 'k') +
+          txt('endo', 8, 464, 'Subendokardial trifft es zuerst'); },
+      s: {
+        ao: ['Aortendruck', 'Der diastolische Aortendruck ist der treibende Druck für die linke Koronarperfusion.'],
+        lv: ['Linksventrikulärer Druck', 'In der Systole presst der Ventrikel seine eigenen subendokardialen Gefäße zu.'],
+        fluss: ['Zeitpunkt des Flusses', 'Links fließt das Blut fast nur in der Diastole, rechts auch in der Systole, weil der rechte Ventrikel niedrigere Drücke aufbaut.'],
+        druck: ['Perfusionsdruck', 'Für den linken Ventrikel gilt: diastolischer Aortendruck minus LVEDP. Das Buch rechnet mit MAP minus LVEDP, siehe Notiz an der Karte.'],
+        tachy: ['Tachykardie', 'Die Diastole verkürzt sich stärker als die Systole: weniger Perfusionszeit, gleichzeitig mehr Bedarf. Die gefährlichste Kombination.'],
+        lvedp: ['Hoher LVEDP', 'Er drückt von innen gegen die Gefäße und senkt den Perfusionsdruck. Auch eine hohe Nachlast erhöht den intraventrikulären Druck.'],
+        hypo: ['Hypokapnie', 'Starke Hyperventilation verengt die Koronarien.'],
+        angebot: ['Angebot', 'Es hängt an Perfusionsdruck, Diastolendauer, Gefäßweite und am O₂-Gehalt des Blutes. Das Myokard schöpft schon in Ruhe etwa 70 % aus, mehr Bedarf geht fast nur über mehr Fluss.'],
+        bedarf: ['Bedarf', 'Herzfrequenz, Wandspannung und Kontraktilität. Die Wandspannung steigt mit Druck und Radius, also mit Nachlast und Vorlast.'],
+        endo: ['Subendokard', 'Dort ist der Gewebedruck am höchsten und die Reserve am kleinsten. Ischämie beginnt innen.']
+      },
+      q: 'Zeitlicher Verlauf: Wikipedia Coronary circulation. Formel und Grenzwerte: Fachwissen, siehe auch die Notiz zu Frage 258. Kurven schematisch.' },
+    { id: 'oedem', t: 'Flüssigkeitsräume und Ödem', sub: 'Verteilung, Starling-Kräfte und warum Wasser ins Gewebe geht', h: 486, start: 'ivr',
+      svg: () => { const bal = (k, x, w, t, u, c) => g(k, `<rect x="${x}" y="30" width="${w}" height="64" rx="8"/><text x="${x + w / 2}" y="56" text-anchor="middle">${t}</text><text class="ft" x="${x + w / 2}" y="78" text-anchor="middle">${u}</text>`, c);
+        return '<text class="ft" x="8" y="22">Anteil am Körpergewicht, gesamt etwa 60 %</text>' +
+          bal('ivr', 4, 200, 'Intrazellulär', '40 %', 'b') + bal('inter', 212, 76, 'Inter-', '15 %', 'z') + bal('plasma', 296, 60, 'Plasma', '5 %', 'm') + txt('inter', 250, 92, 'stitium', 'middle') +
+          box('na', 112, 124, 212, ['Zelle: K⁺ 150, Na⁺ 12 mmol/l'], 'f') + box('plasma', 290, 124, 128, ['außen: Na⁺ 145,', 'K⁺ 4'], 'f') +
+          g('kap', '<rect class="gefaess" x="30" y="190" width="300" height="46" rx="10"/>', 'a') + txt('kap', 180, 218, 'Kapillare', 'middle') +
+          arr('hyd', [[86, 190], [86, 158]]) + txt('hyd', 94, 152, 'hydrostatisch') +
+          arr('onk', [[250, 158], [250, 188]]) + txt('onk', 256, 152, 'onkotisch', 'end') +
+          box('netto', 180, 272, 344, ['Netto fließt Flüssigkeit nach außen,', 'der Rest kommt über die Lymphe zurück'], 'f') +
+          '<text class="ft" x="8" y="310">Ödem entsteht, wenn</text>' +
+          box('hyd', 92, 342, 168, ['hydrostatischer', 'Druck ↑'], 'k') + box('onk', 268, 342, 168, ['kolloidosmotischer', 'Druck ↓'], 'k') +
+          box('perm', 92, 400, 168, ['Permeabilität ↑:', 'Albumin raus'], 'k') + box('lymph', 268, 400, 168, ['Lymphabfluss', 'behindert'], 'k') +
+          box('natrium', 180, 458, 344, 'Natriumretention: mehr Volumen, mehr Druck', 'k'); },
+      s: {
+        ivr: ['Intrazellulär', 'Etwa 40 % des Körpergewichts, also zwei Drittel des Gesamtwassers. Innen dominiert Kalium.'],
+        inter: ['Interstitium', 'Rund 15 % des Körpergewichts, das Dreifache des Plasmavolumens.'],
+        plasma: ['Plasma', 'Nur etwa 5 % des Körpergewichts, bei 70 kg also gut 3 Liter. Das Gesamtkörperwasser sinkt mit dem Alter und ist bei Frauen niedriger.'],
+        na: ['Zusammensetzung', 'Die Zelle hält Kalium (etwa 150 mmol/l) und hält Natrium draußen (innen etwa 12, außen 145 mmol/l). Das besorgt die Na⁺/K⁺-ATPase.'],
+        kap: ['Kapillare', 'Die Wand hält vor allem Eiweiß zurück. Darin unterscheiden sich Plasma und Interstitium: im Plasma etwa 16, im Interstitium rund 2 mmol/l Protein. Elektrolyte sind fast gleich.'],
+        hyd: ['Hydrostatischer Druck', 'Treibt Flüssigkeit aus der Kapillare, am arteriellen Ende etwa 35, am venösen etwa 15 mmHg. Er steigt bei venöser Stauung, Herzinsuffizienz und Überinfusion.'],
+        onk: ['Kolloidosmotischer Druck', 'Albumin hält Flüssigkeit im Gefäß, rund 25 bis 28 mmHg. Er fällt bei Leberzirrhose, nephrotischem Syndrom und Verdünnung.'],
+        netto: ['Netto-Filtration', 'Über den Tag filtriert mehr heraus, als direkt zurückkommt. Die Lymphe bringt den Rest zurück. Nach dem neueren Glykokalyx-Modell saugt die venöse Kapillare kaum zurück.'],
+        perm: ['Permeabilität', 'Bei Sepsis, Verbrennung und SIRS tritt Albumin ins Interstitium und zieht dort Wasser nach. Kolloide helfen dann wenig.'],
+        lymph: ['Lymphe', 'Ist der Abfluss blockiert, etwa nach Lymphknotenentfernung, staut sich eiweißreiche Flüssigkeit.'],
+        natrium: ['Natriumretention', 'Natrium bindet Wasser im Extrazellularraum. Das erhöht den hydrostatischen Druck und begünstigt Ödeme.']
+      },
+      q: 'Verteilung: Wikipedia Fluid compartments; Starling-Kräfte und Glykokalyx-Modell: Wikipedia Starling equation (Michel-Weinbaum). Elektrolyt- und Proteinwerte: Buch und Fachwissen.' },
+    { id: 'la', t: 'Lokalanästhetika', sub: 'Base und Kation, pKa, Wirkort und was die Eigenschaften bestimmt', h: 500, start: 'gleich',
+      svg: () => feld(4, 104, 198, 232, 'Nervenzelle', 14, 124) +
+        box('aussen', 274, 40, 160, ['Außen, pH 7,4'], 'f') +
+        box('base', 274, 90, 150, 'Base (ungeladen)') + box('kation', 274, 170, 150, 'Kation (geladen)', 'z') +
+        arr('gleich', [[274, 114], [274, 146]], { beide: true }) + txt('gleich', 284, 138, '+ H⁺') +
+        box('ent', 274, 250, 150, ['Entzündung,', 'saures Gewebe'], 'k') + arr('ent', [[274, 226], [274, 194]]) +
+        arr('diff', [[200, 86], [140, 86]]) + txt('diff', 170, 74, 'dringt ein', 'middle') +
+        box('innen', 104, 152, 150, 'Base innen') + arr('innen', [[104, 176], [104, 202]]) + txt('innen', 114, 198, '+ H⁺') +
+        box('wirk', 104, 226, 150, 'Kation wirkt', 'z') + arr('wirk', [[104, 250], [104, 272]]) +
+        box('kanal', 104, 304, 170, ['blockiert den', 'Na⁺-Kanal von innen'], 'z') +
+        box('pka', 180, 358, 344, 'pKa → Anschlagzeit: je näher an 7,4, desto schneller') +
+        box('lipid', 180, 410, 344, 'Lipidlöslichkeit → Wirkstärke') +
+        box('prot', 180, 462, 344, 'Proteinbindung → Wirkdauer'),
+      s: {
+        base: ['Base', 'Der ungeladene Anteil. Nur er kommt durch Membran und Gewebe. Alle gängigen Lokalanästhetika haben einen pKa über 7,4, liegen also außen überwiegend als Kation vor.'],
+        kation: ['Kation', 'Der protonierte Anteil. Er kommt nicht durch die Membran.'],
+        gleich: ['Gleichgewicht', 'Nach Henderson-Hasselbalch: Bei pH = pKa liegt die Hälfte als Base vor. Je saurer, desto mehr Kation. Lidocain hat einen pKa von 7,7, also sind bei pH 7,4 etwa 25 % Base.'],
+        ent: ['Saures Gewebe', 'Im entzündeten Gebiet fällt der pH. Es bleibt fast nur Kation übrig, das nicht eindringt: Die Wirkung bleibt aus. Dazu kommen mehr Durchblutung und Abtransport.'],
+        diff: ['Diffusion', 'Die Base wandert durch Bindegewebe, Myelin und Zellmembran.'],
+        innen: ['Innen', 'Im Zytosol stellt sich das Gleichgewicht erneut ein, ein Teil wird wieder protoniert.'],
+        wirk: ['Wirkform', 'Das Kation ist die eigentliche Wirkform am Kanal. Benzocain ist die Ausnahme, es bleibt ungeladen.'],
+        kanal: ['Natriumkanal', 'Das Kation bindet von innen und verhindert die Depolarisation. Je öfter der Kanal öffnet, desto besser der Block: use dependence. Kaliumkanäle werden auch beeinflusst, klinisch zählt der Natriumkanal (siehe Notiz zu Frage 228).'],
+        pka: ['pKa', 'Bestimmt, wie viel Base vorliegt, und damit die Anschlagzeit. Chlorprocain ist trotz hohem pKa schnell, weil es hoch konzentriert gegeben wird. Natriumbikarbonat beschleunigt den Wirkeintritt.'],
+        lipid: ['Lipidlöslichkeit', 'Bestimmt die Wirkstärke: Bupivacain ist fettlöslicher und stärker als Lidocain.'],
+        prot: ['Proteinbindung', 'Bestimmt die Wirkdauer: Je fester das Lokalanästhetikum am Kanalprotein hängt, desto länger blockiert es.'],
+        aussen: ['Außen', 'Der Gewebe-pH entscheidet über das Verhältnis von Base zu Kation.']
+      },
+      q: 'Mechanismus, pKa, Lipidlöslichkeit und Proteinbindung: NIH StatPearls Lidocaine (NBK539881) und das Buch. Benzocain, Bikarbonat und use dependence: Fachwissen.' },
+    { id: 'pulsox', t: 'Pulsoximetrie', sub: 'Zwei Wellenlängen, isosbestischer Punkt und Fehlerquellen', h: 470, start: 'iso',
+      svg: () => { const X = w => 30 + (w - 600) / 400 * 320, Y = a => 200 - a * 150;
+        return [600, 700, 800, 900, 1000].map(w => `<path class="gr" d="M${X(w)} 30V206"/><text class="ft" x="${X(w)}" y="224" text-anchor="${w === 1000 ? 'end' : 'middle'}">${w}</text>`).join('') + '<text class="ft" x="8" y="244">Wellenlänge in nm</text><text class="ft" x="8" y="24">Absorption</text>' +
+          linie('hb', `M${X(600)} ${Y(.86)}C${X(660)} ${Y(.78)} ${X(700)} ${Y(.5)} ${X(760)} ${Y(.42)}C${X(800)} ${Y(.38)} ${X(860)} ${Y(.26)} ${X(1000)} ${Y(.2)}`, 'kv3') + txt('hb', X(614), Y(.78), 'Hb (desoxy)') +
+          linie('hbo', `M${X(600)} ${Y(.16)}C${X(680)} ${Y(.18)} ${X(740)} ${Y(.26)} ${X(805)} ${Y(.37)}C${X(860)} ${Y(.48)} ${X(920)} ${Y(.6)} ${X(1000)} ${Y(.64)}`, 'kv') + txt('hbo', X(610), Y(.08), 'HbO₂') +
+          linie('rot', `M${X(660)} 206V${Y(.9)}`, 'ro2') + txt('rot', X(660) - 6, Y(1.01), '660', 'end') +
+          linie('ir', `M${X(940)} 206V${Y(.72)}`, 'ro2') + txt('ir', X(940) + 6, Y(.78), '940') +
+          g('iso', `<circle class="pt2" cx="${X(805)}" cy="${Y(.37)}" r="7"/>`, 'a') + txt('iso', X(805) - 8, Y(.44), 'isosbestisch 805', 'end') +
+          box('co', 92, 282, 168, ['CO-Hb: Anzeige', 'falsch hoch'], 'k') + box('met', 268, 282, 168, ['Met-Hb: Anzeige', 'Richtung 85 %'], 'k') +
+          box('blau', 92, 340, 168, ['Methylenblau:', 'kurz falsch tief'], 'm') + box('stoer', 268, 340, 168, ['Bewegung, Kälte,', 'Zentralisation'], 'k') +
+          box('puls', 180, 398, 344, 'Gemessen wird nur der pulsatile Anteil', 'f') +
+          box('bga', 180, 446, 344, 'Sicher ist nur die Blutgasanalyse mit CO-Oximeter', 'z'); },
+      s: {
+        hb: ['Desoxyhämoglobin', 'Absorbiert im roten Licht deutlich mehr als oxygeniertes Hämoglobin. Deshalb sieht venöses Blut dunkel aus.'],
+        hbo: ['Oxyhämoglobin', 'Absorbiert mehr Infrarot und lässt rotes Licht durch.'],
+        rot: ['660 nm, rot', 'Hier ist der Unterschied zwischen den beiden Formen am größten.'],
+        ir: ['940 nm, infrarot', 'Zweite Wellenlänge. Aus dem Verhältnis der beiden pulsierenden Signale rechnet das Gerät die Sättigung, geeicht an Freiwilligen.'],
+        iso: ['Isosbestischer Punkt', 'Bei etwa 805 nm absorbieren beide Formen gleich stark. Dort misst man die Gesamtmenge Hämoglobin, unabhängig von der Sättigung.'],
+        co: ['CO-Hämoglobin', 'Absorbiert fast wie Oxyhämoglobin und wird mitgezählt. Das Pulsoxymeter zeigt trotz schwerer Vergiftung normale Werte.'],
+        met: ['Met-Hämoglobin', 'Absorbiert bei beiden Wellenlängen stark. Die Anzeige läuft gegen etwa 85 %, unabhängig vom wahren Wert. Antidot ist Methylenblau.'],
+        blau: ['Farbstoffe', 'Methylenblau, Indozyaningrün und Indigokarmin lassen den angezeigten Wert kurz abstürzen, ohne dass sich etwas geändert hat.'],
+        stoer: ['Störungen', 'Bewegung, Zittern, Kälte, Zentralisation und Vasopressoren schwächen das pulsatile Signal. Nagellack und starkes Fremdlicht stören ebenfalls.'],
+        puls: ['Pulsatiler Anteil', 'Das Gerät zieht den gleichbleibenden Anteil von Gewebe und venösem Blut ab und rechnet nur mit dem pulsierenden Rest. Ohne Puls keine Messung.'],
+        bga: ['Blutgasanalyse', 'Nur das CO-Oximeter im Labor misst die einzelnen Hämoglobinformen und damit die echte Sättigung.']
+      },
+      q: 'Wellenlängen, CO-Hb und Met-Hb: Wikipedia Pulse oximetry, Werte des isosbestischen Punkts aus dem Buch. Kurvenverlauf schematisch, keine Messdaten.' },
+    { id: 'ctg', t: 'CTG-Dezelerationen', sub: 'Früh, spät und variabel: Form, Ursache und Bedeutung', h: 480, start: 'spaet',
+      svg: () => { const zeile = (k, y, dec, lab) => `<path class="gr" d="M8 ${y}H352"/>` + welle(k, 8, 352, y, dec, 'kv') + `<path class="gr" d="M8 ${y + 50}H352"/>` + welle('wehe', 8, 352, y + 50, [[15, 110, 30], [15, 258, 30]], 'kv4') + txt(k, 8, y + 78, lab);
+        return '<text class="ft" x="8" y="20">Herzfrequenz oben, Wehen unten</text>' +
+          zeile('frueh', 62, [[-18, 110, 26], [-18, 258, 26]], 'Früh (Typ I): Spiegelbild der Wehe') +
+          zeile('spaet', 196, [[-20, 142, 26], [-20, 290, 26]], 'Spät (Typ II): Tief nach dem Gipfel') +
+          zeile('variabel', 330, [[-28, 96, 10], [-22, 240, 8], [-16, 300, 9]], 'Variabel (Typ III): abrupt, wechselnd') +
+          box('basis', 180, 446, 344, 'Normal: 110–160/min, Variabilität 5–25/min', 'z'); },
+      s: {
+        frueh: ['Frühe Dezeleration', 'Spiegelbild der Wehe, der tiefste Punkt liegt auf dem Wehengipfel. Ursache ist ein Vagusreflex bei Kopfkompression. Harmlos.'],
+        spaet: ['Späte Dezeleration', 'Beginn und tiefster Punkt kommen verzögert, die Erholung erst nach der Wehe. Zeichen der Plazentainsuffizienz, also fetal distress. Wiederholt und mit fehlender Variabilität ist es ein Alarmzeichen.'],
+        variabel: ['Variable Dezeleration', 'Abrupter Abfall, in Form, Tiefe und Dauer wechselnd, oft ohne festen Bezug zur Wehe. Ursache ist meist eine Nabelschnurkompression. Bedenklich, wenn sie über 60 Sekunden dauert oder sich schlecht erholt.'],
+        wehe: ['Wehen', 'Jede Wehe drosselt die uterine Durchblutung. Ein gesunder Fet verträgt das, ein grenzwertig versorgter nicht.'],
+        basis: ['Basalfrequenz und Variabilität', 'Normal sind 110 bis 160 Schläge pro Minute, das Buch nennt 120 bis 160. Die Variabilität liegt normal bei 5 bis 25 pro Minute. Fehlende Variabilität ist das wichtigste Zeichen der Hypoxie. Tachykardie passt zu Fieber, Atropin und leichter Hypoxie, Bradykardie ist bedrohlicher.']
+      },
+      q: 'Formen, Normwerte und Kategorien: Wikipedia Cardiotocography (FIGO 2015 und NICHD). Kurven schematisch, kein echtes CTG.' },
+    { id: 'derma', t: 'Dermatome', sub: 'Landmarken und die Höhen für Geburt und Sectio', h: 548, start: 'th10',
+      svg: () => { const L = (k, x, ya, yl, t, b) => g(k, `<path class="li ge" d="M${x} ${ya}L238 ${yl}"/><text x="246" y="${yl + 5}">${t}</text><text class="ft" x="246" y="${yl + 21}">${b}</text>`, 'a');
+        return `<g transform="translate(6 10) scale(1 .62)"><path class="lung" d="M100 36A14 14 0 1 1 128 36A14 14 0 1 1 100 36M114 52Q78 56 72 96L58 180Q56 196 70 196L80 150V300L72 420Q70 432 84 432L104 320L112 420Q114 432 128 432L124 300V150L136 196Q150 196 148 180L134 96Q128 56 114 52Z"/></g>` +
+          L('th4', 124, 66, 60, 'Th4', 'Mamille') + L('th6', 128, 78, 110, 'Th6', 'Xiphoid') + L('th10', 130, 94, 160, 'Th10', 'Nabel') + L('l1', 126, 118, 210, 'Th12 bis L1', 'Leiste') + L('s1', 126, 275, 290, 'S1', 'Ferse') +
+          box('eroeff', 180, 352, 344, 'Eröffnungsphase: Th10 bis L1, viszeral') +
+          box('austreib', 180, 406, 344, 'Austreibung: zusätzlich L2 bis S4, somatisch') +
+          box('sectio', 180, 460, 344, 'Sectio: Block bis Th4, mindestens Th6', 'z') +
+          box('pda', 180, 516, 344, ['Von S5 bis Th4 sind es rund 17 Segmente'], 'f'); },
+      s: {
+        th4: ['Th4', 'Mamille. Eine Spinalanästhesie bis hierher betrifft die Sympathikusfasern des Herzens (Th1 bis Th4): Bradykardie und Blutdruckabfall drohen.'],
+        th6: ['Th6', 'Schwertfortsatz (Xiphoid).'],
+        th10: ['Th10', 'Nabel. Diese Höhe reicht für Eingriffe am Bein und für die Eröffnungsphase der Geburt.'],
+        l1: ['Th12 bis L1', 'Leiste. Das Buch ordnet die Leiste L1 zu, die ASIA-Punkte setzen die Mitte des Leistenbands auf Th12 und L1 dazwischen.'],
+        s1: ['S1', 'Ferse und Fußaußenrand. S2 bis S4 versorgen den Damm.'],
+        eroeff: ['Eröffnungsphase', 'Der Schmerz kommt aus Uteruskontraktion und Muttermunderöffnung. Er läuft über viszerale Fasern in die Segmente Th10 bis L1 und wird dumpf empfunden.'],
+        austreib: ['Austreibungsphase', 'Jetzt kommt der somatische Dehnungsschmerz von Scheide und Damm über den N. pudendus (L2 bis S4) dazu. Er ist scharf und gut lokalisierbar.'],
+        sectio: ['Sectio', 'Nötig ist eine Ausbreitung bis Th4, weil der Zug am Peritoneum hoch reicht. Das Buch verlangt mindestens Th6.'],
+        pda: ['Zahl der Segmente', 'Von den sakralen Segmenten bis Th4 sind rund 17 Segmente zu blockieren. Das erklärt die großen Volumina und den Blutdruckabfall durch die Sympathikusblockade.']
+      },
+      q: 'Landmarken: Wikipedia Dermatome (ASIA-Punkte), Geburtssegmente aus dem Buch. Zeichnung schematisch, die Dermatome verlaufen in Wirklichkeit schräg und überlappen.' }
   ];
   const by = Object.fromEntries(BILDER.map(b => [b.id, b]));
   /* Zeichnung mit hervorgehobenem Schritt */

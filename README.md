@@ -10,7 +10,7 @@ Lern-App für Richtig/Falsch-Fragen zur Facharzt- und EDAIC-Prüfung. Läuft im 
 - Ziel ist ein erster Durchgang, in dem jede Aussage einmal sicher richtig war. Sicher Gewusstes kommt danach nur noch auf Wunsch
 - Lernen nach Kapiteln oder ab einer Buchseite
 - Aussagen, Fragen und Textstellen merken und markieren
-- Simulatoren: O₂-Bindungskurve, Säure-Basen-Haushalt, Frank-Starling, Kapnografie, Train of four, MAC und Alter, Hirndurchblutung, Klappenfehler (Druck-Volumen-Schleife)
+- Simulatoren: O₂-Bindungskurve, Säure-Basen-Haushalt, Frank-Starling, Kapnografie, Train of four, MAC und Alter, Hirndurchblutung, Klappenfehler, Anflutung volatiler Anästhetika, arterielle Druckmessung
 - Schaubilder zu Stoffwechselwegen, Kaskaden und Regelkreisen, einzelne Schritte antippbar; die Zuordnung zu den Fragen steht in der Inhaltsdatei (`#BILDER`)
 - Verwechslungspaare und Prüfungsmodus mit Zeitlimit
 

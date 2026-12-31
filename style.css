@@ -157,6 +157,10 @@ details.klapp>summary::after{content:" +"}details.klapp[open]>summary::after{con
 .bild .alv{fill:var(--gut-w);stroke:var(--gut);stroke-width:1.8}.bild .gef{fill:none;stroke:var(--weg);stroke-width:2.4}.bild .e.an .alv{fill:var(--etikett);stroke:var(--etikett-k)}
 .bild .vb,.bild .qb{stroke:var(--gut);stroke-width:8}.bild .qb{stroke:var(--weg)}.bild .e.an .vb{stroke:var(--gut);stroke-width:11}.bild .e.an .qb{stroke:var(--weg);stroke-width:11}
 .bild .ro3{stroke:var(--blau);stroke-width:3}.bild .dick{fill:none;stroke:var(--blau);stroke-width:9}.bild .enge{fill:none;stroke:var(--weg);stroke-width:2.6}.bild .e.an .dick{stroke:var(--etikett-k)}.bild .e.an .enge,.bild .e.an .wand{stroke:var(--etikett-k);stroke-width:4.5}
+.bild .st2{fill:none;stroke:var(--blau);stroke-width:5;stroke-linecap:round}.bild .e.an .st2{stroke:var(--etikett-k);stroke-width:7}
+.bild .ep{stroke-width:3}.bild .kv2{stroke:var(--grau);stroke-width:2.2;stroke-dasharray:6 4}.bild .band{fill:var(--gut-w)}.bild .band2{fill:var(--linie)}.bild .e.an .band,.bild .e.an .band2{fill:var(--etikett)}
+.bild .gefaess{fill:var(--weg-w);stroke:var(--weg);stroke-width:1.6}.bild .e.an .gefaess{stroke:var(--etikett-k);stroke-width:3}
+.bild .kv3{stroke:var(--grau);stroke-width:2.6}.bild .kv4{stroke:var(--gut);stroke-width:2.2}.bild .pt2{fill:var(--etikett);stroke:var(--tinte);stroke-width:2.2}.bild .e.an .kv,.bild .e.an .kv2,.bild .e.an .kv3,.bild .e.an .kv4{stroke:var(--etikett-k);stroke-width:4}
 .btext{margin:10px 0 6px}.bild small{color:var(--grau);font-size:14px;line-height:1.35;display:block}
 .sim .gr{stroke:var(--raster);stroke-width:1}
 .sim .tk{font:500 13px var(--f);fill:var(--grau)}.sim .ax{font:600 13.5px var(--f);fill:var(--grau)}.sim .lb{font:700 15px var(--f);fill:var(--tinte)}
