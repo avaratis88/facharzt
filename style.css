@@ -144,11 +144,13 @@ details.klapp>summary::after{content:" +"}details.klapp[open]>summary::after{con
 .bild .feld0{fill:none;stroke:var(--linie);stroke-width:1.5;stroke-dasharray:4 4}
 .bild .e{cursor:pointer}.bild .b rect{fill:var(--blau-w);stroke:var(--blau);stroke-width:1.4}
 .bild .z rect{fill:var(--gut-w);stroke:var(--gut);stroke-width:1.4}.bild .m rect{fill:var(--weg-w);stroke:var(--weg);stroke-width:1.4}
+.bild .k rect{fill:var(--blatt);stroke:var(--weg);stroke-width:1.6;stroke-dasharray:5 3}.bild .e.an.k rect{stroke-dasharray:none}.bild .e.an.k rect~text{fill:var(--etikett-t);font-weight:700}
 .bild .f rect{fill:var(--blatt);stroke:none}.bild .f text{font-weight:500}
 .bild .li{fill:none;stroke:var(--grau);stroke-width:2;stroke-linejoin:round}.bild .ge{stroke-dasharray:5 4}.bild .sp{fill:var(--grau)}
 .bild .h .li,.bild .h .q{stroke:var(--weg)}.bild .q{stroke-width:3.5;fill:none}
 .bild .e.an rect{fill:var(--etikett);stroke:var(--etikett-k);stroke-width:2.5}.bild .e.an.b text,.bild .e.an.z text,.bild .e.an.m text,.bild .e.an.f rect+text{fill:var(--etikett-t);font-weight:700}
 .bild .e.an.f text{font-weight:800}.bild .e.an .li,.bild .e.an .q{stroke:var(--etikett-k);stroke-width:4}.bild .e.an .sp{fill:var(--etikett-k)}
+.bild .ro{stroke-linecap:square;stroke-width:9;stroke:var(--blau)}.bild .ro2{stroke-width:4;stroke:var(--blau)}.bild .e.an .ro{stroke-width:11}
 .btext{margin:10px 0 6px}.bild small{color:var(--grau);font-size:14px;line-height:1.35;display:block}
 .sim .gr{stroke:var(--raster);stroke-width:1}
 .sim .tk{font:500 13px var(--f);fill:var(--grau)}.sim .ax{font:600 13.5px var(--f);fill:var(--grau)}.sim .lb{font:700 15px var(--f);fill:var(--tinte)}

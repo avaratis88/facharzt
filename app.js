@@ -61,7 +61,7 @@
   // Schaubild zur Aussage, fest zugeordnet in der Inhaltsdatei
   const bildVon = a => { const z = D.bi[a.id] || D.bi[a.q.n]; return z && Bild.by[z.b] ? z : null; };
   const bildInnen = (id, k) => { const b = Bild.by[id], x = b.s[k[0]] || b.s[b.start]; return `<p class="btext" role="status"><b>${T(x[0])}.</b> ${T(x[1])}</p>`; };
-  const bild = (id, k = []) => { const b = Bild.by[id], n = k.filter(x => b.s[x]), an = n.length ? n : [b.start]; return `<figure class="bild" data-bild="${id}" data-an="${esc(an.join(' '))}">${Bild.zeichne(id, an)}${bildInnen(id, an)}<small>Schaubild: ${T(b.t)}. Kästen und Pfeile antippen. Eigene Zeichnung (KI), geprüft an: ${T(b.q)}</small></figure>`; };
+  const bild = (id, k = []) => { const b = Bild.by[id], n = k.filter(x => b.s[x]), an = n.length ? n : [b.start]; const z = Bild.zeichne(id, an), l = (/class="e m/.test(z) ? ' Rot gefüllt: Medikament.' : '') + (/class="e k/.test(z) ? ' Rot gestrichelt: Krankheit oder Störung.' : ''); return `<figure class="bild" data-bild="${id}" data-an="${esc(an.join(' '))}">${z}${bildInnen(id, an)}<small>Schaubild: ${T(b.t)}. Kästen und Pfeile antippen.${l} Eigene Zeichnung (KI), geprüft an: ${T(b.q)}</small></figure>`; };
   const wf = r => `<span class="wf ${r ? 'r' : 'f'}">${r ? 'Richtig.' : 'Falsch.'}</span>`;
 
   /* ---------- Bereiche ---------- */
