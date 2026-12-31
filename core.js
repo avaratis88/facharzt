@@ -118,7 +118,7 @@
   const norm = s => String(s).toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/₂/g, '2').replace(/₃/g, '3').replace(/₁/g, '1');
 
   /* Notiz: "[A!] Text || Quelle". Buchstabe = Belegstufe, ! = Buchlösung vermutlich falsch */
-  function notiz(h) { const m = String(h || '').match(/^\[([A-Z])(!?)\]\s*([\s\S]*?)(?:\s*\|\|\s*([\s\S]*))?$/); return h ? (m ? { st: m[1], x: !!m[2], t: m[3], q: m[4] || '' } : { st: '', x: false, t: h, q: '' }) : null; }
+  function notiz(h) { const m = String(h || '').match(/^\[([A-Z])(!?)(~?)\]\s*([\s\S]*?)(?:\s*\|\|\s*([\s\S]*))?$/); return h ? (m ? { st: m[1], x: !!m[2], alt: !!m[3], t: m[4], q: m[5] || '' } : { st: '', x: false, alt: false, t: h, q: '' }) : null; }
 
   root.Core = { notiz, parse, grade, mastery, count, dayActive, streak, merge, stable, leer, plan, dueList, shuffle, dayNum, dayKey, chem, norm, IV };
   if (typeof module !== 'undefined') module.exports = root.Core;

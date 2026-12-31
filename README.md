@@ -25,7 +25,7 @@ Ein eigenes **privates** Repo hält `facharzt-inhalte.txt` und `stand.json`. Der
 
 ## Format der Inhaltsdatei
 
-Der Parser steht in `core.js`, ein erfundenes Beispiel in `tests/test.js`. Notizen zu einer Aussage stehen als `! [A] Text || Quelle` darunter. `[A!]` bedeutet: Die Lösung der Vorlage ist vermutlich falsch, eine abweichende Antwort zählt nicht als Fehler.
+Der Parser steht in `core.js`, ein erfundenes Beispiel in `tests/test.js`. Notizen zu einer Aussage stehen als `! [A] Text || Quelle` darunter. `[A!]` bedeutet: Die Lösung der Vorlage ist vermutlich falsch, eine abweichende Antwort zählt nicht als Fehler. `[A!~]` bedeutet: Sie ist heute überholt, die Prüfung kann sie aber noch erwarten.
 
 ## Entwicklung
 

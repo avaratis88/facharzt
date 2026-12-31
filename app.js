@@ -47,7 +47,8 @@
     for (const [s, e, k] of rs) { if (e <= p) continue; const s2 = Math.max(s, p); o += esc(t.slice(p, s2)) + `<mark data-mk="${esc(k)}">${esc(t.slice(s2, e))}</mark>`; p = e; }
     return `<div class="komm" data-a="${a.id}">${o + esc(t.slice(p))}</div>` ;
   }
-  const note = a => { const n = C.notiz(a.h); return n ? `<div class="hinw"><b>${n.x ? 'Buchlösung vermutlich falsch' : 'Notiz zum Buchtext'}</b>${T(n.t)}${n.q ? `<small>Quelle: ${T(n.q)}</small>` : ''}${n.st ? `<small>${{ A: 'An Quelle geprüft', B: 'Fachwissen, nicht an Quelle geprüft', C: 'Vermutung' }[n.st] || 'Belegstufe ' + n.st}</small>` : ''}</div>` : ''; };
+  const quellen = q => (/https:/.test(q) ? 'Quelle: ' : '') + q.split(/;\s+/).map(s => { const m = s.match(/^(.*?),?\s*(https:\/\/\S+)$/); return m ? `<a target="_blank" rel="noopener" href="${esc(m[2])}">${T(m[1] || m[2])}</a>` : T(s); }).join('; ');
+  const note = a => { const n = C.notiz(a.h); return n ? `<div class="hinw"><b>${n.alt ? 'Buchlösung heute überholt' : n.x ? 'Buchlösung vermutlich falsch' : 'Notiz zum Buchtext'}</b>${T(n.t)}${n.alt ? ' In der Prüfung kann noch die Antwort aus dem Buch erwartet werden.' : ''}${n.q ? `<small>${quellen(n.q)}</small>` : ''}${n.st ? `<small>${{ A: 'An Quelle geprüft', B: 'Fachwissen, nicht an Quelle geprüft', C: 'Vermutung' }[n.st] || 'Belegstufe ' + n.st}</small>` : ''}</div>` : ''; };
   const strittig = a => { const n = C.notiz(a.h); return !!(n && n.x); };
   const rx = {}; const hat = (re, s) => re && (rx[re] || (rx[re] = new RegExp(re, 'i'))).test(s);
   const passend = a => { const s = a.q.t + ' ' + a.t + ' ' + a.c; return { sim: SIMS.find(x => hat(x.re, a.q.t + ' ' + a.t)) || SIMS.find(x => hat(x.re, s)), pa: D.pa.find(x => hat(x.re, a.q.t + ' ' + a.t)) }; };
