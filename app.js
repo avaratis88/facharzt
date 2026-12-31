@@ -54,6 +54,9 @@
   const passend = a => { const s = a.q.t + ' ' + a.t + ' ' + a.c; return { sim: SIMS.find(x => hat(x.re, a.q.t + ' ' + a.t)) || SIMS.find(x => hat(x.re, s)), pa: D.pa.find(x => hat(x.re, a.q.t + ' ' + a.t)) }; };
   const helfer = a => { const p = passend(a); return (p.sim ? `<button class="kn" data-sim="${p.sim.id}">${I('visuell')} ${T(p.sim.t)}</button>` : '') + (p.pa ? `<button class="kn" data-paar="${p.pa.id}">${T(p.pa.a)} oder ${T(p.pa.b)}?</button>` : ''); };
   const absVon = q => D.abs[q.s];
+  // „Siehe Antwort a“ steht im Buch neben a, hier nicht: Text dazuholen
+  const siehe = a => { const m = (a.c || '').match(/^Siehe Antwort ([a-e])\b/), b = m && a.q.a.find(x => x.k === m[1]); return b ? `<div class="siehe"><small>Antwort ${b.k}: ${T(b.t)}</small>${komm(b)}</div>` : ''; };
+  const andere = a => `<details class="klapp andere"><summary>Die anderen ${a.q.a.length - 1} Antworten mit Erklärung</summary>${a.q.a.filter(x => x !== a).map(x => `<div class="aus"><div class="t"><b>${x.k}</b><p lang="de">${T(x.t)}</p>${stern(x.id, 'Aussage')}</div><div class="erkl">${wf(x.r)}${note(x)}${komm(x)}</div></div>`).join('')}</details>`;
   const wf = r => `<span class="wf ${r ? 'r' : 'f'}">${r ? 'Richtig.' : 'Falsch.'}</span>`;
 
   /* ---------- Bereiche ---------- */
@@ -152,8 +155,8 @@
     const t = anders ? 'Anders als im Buch, zählt nicht als Fehler.' : ok ? (sure ? 'Stimmt.' : 'Richtig geraten.') : (sure ? 'Sicher, aber falsch.' : 'Daneben.');
     rahmen(`<p class="stamm">${T(a.q.t)}</p><p class="aussage" lang="de" style="font-size:21px">${T(a.t)}</p>
       <div class="urteil ${ok ? 'gut' : 'weg'}" role="status">${I(ok ? 'ja' : 'nein')}<div>${t} ${anders ? 'Buchlösung' : 'Die Aussage ist'}${anders ? ': ' : ' '}${a.r ? 'richtig' : 'falsch'}.<small>${wann}</small></div></div>
-      ${note(a)}${ok && sure ? `<details class="klapp"><summary>Kommentar</summary>${komm(a)}</details>` : komm(a)}
-      <div class="werk">${helfer(a)}</div><div class="werk">${stern(a.id, 'Aussage')}<button class="kn text" data-q="${a.q.n}">Ganze Frage</button><button class="kn text" data-zurueck>Vertippt</button></div>`,
+      ${note(a)}${komm(a)}${siehe(a)}
+      <div class="werk">${helfer(a)}</div><div class="werk">${stern(a.id, 'Aussage')}<button class="kn text" data-q="${a.q.n}">Ganze Frage</button><button class="kn text" data-zurueck>Vertippt</button></div>${andere(a)}`,
       `<button class="kn blau breit" data-next style="min-height:56px;font-size:20px">Weiter</button>`, rkopf());
     $('[data-next]').focus({ preventScroll: true });
   }
@@ -179,7 +182,7 @@
   const zu = () => { blatt.hidden = true; blatt.innerHTML = ''; mk.hidden = true; ruf = null; if (lern.hidden) { document.body.style.overflow = ''; const y = scrollY; render(); scrollTo(0, y); } };
   function frage(n) {
     const q = D.q.find(q => q.n === n), i = D.q.indexOf(q);
-    auf(`<p class="leise" style="margin:0 0 4px">Frage ${q.n}, Seite ${q.p}, ${T(absVon(q).t)}</p><div style="display:flex;gap:10px"><h1 style="flex:1;font-size:25px" lang="de">${T(q.t)}</h1>${stern(q.n, 'Frage')}</div><div class="reihe" style="margin:16px 0"><button class="kn blau" data-qlern="${q.n}">Diese Frage lernen</button></div>
+    auf(`<p class="leise" style="margin:0 0 4px">Frage ${q.n}, Seite ${q.p}, ${T(absVon(q).t)}</p><div style="display:flex;gap:10px"><h1 style="flex:1;font-size:25px" lang="de">${T(q.t)}</h1>${stern(q.n, 'Frage')}</div><div class="reihe" style="margin:16px 0"><button class="kn blau" data-qlern="${q.n}">Diese Frage lernen</button><button class="kn" data-alleauf>Alle Erklärungen zeigen</button></div>
       ${q.a.map(a => `<div class="aus"><div class="t"><b>${a.k}</b><p lang="de">${T(a.t)}</p>${stern(a.id, 'Aussage')}</div><details class="klapp" style="border:0;margin-left:26px" ${marken(a.id).length ? 'open' : ''}><summary>Antwort</summary>${note(a)}${wf(a.r)} ${komm(a)}<div class="werk">${helfer(a)}</div></details></div>`).join('')}
       <div class="reihe">${i > 0 ? `<button class="kn" data-q="${D.q[i - 1].n}">Frage ${D.q[i - 1].n}</button>` : ''}${i < D.q.length - 1 ? `<button class="kn" data-q="${D.q[i + 1].n}">Frage ${D.q[i + 1].n}</button>` : ''}</div>`);
   }
@@ -261,7 +264,7 @@
     for (const q of qs) { const k = absVon(q).k, z = kap[k] || (kap[k] = [0, 0]); for (const a of q.a) { const v = E.a[a.id], ok = v != null && (!!v === a.r || strittig(a)); z[1]++; if (ok) { p++; z[0]++; } else w.push([a, v]); if (v != null) { const o = S.s[a.id]; if (!ok) C.grade(S, a.id, false, false); else if (!o || o.due <= h) C.grade(S, a.id, true, !!o && o.l > 1); C.count(S, dev, h, ok); } } }
     const t = Date.now(); S.x[t + dev] = { t, k: E.k, n: qs.length, p }; E = null; ls.del('ex'); save(); syncNow();
     rahmen(`<p class="gross">${Math.round(100 * p / (qs.length * 5))} %</p><p>${p} von ${qs.length * 5} Punkten</p><p class="leise">Die Bestehensgrenze des EDAIC wird für jede Prüfung neu festgelegt.</p><h2>Nach Kapitel</h2>${Object.entries(kap).map(([k, z]) => `<div class="balken" style="--w:${100 * z[0] / z[1]}%"><span>${T(D.kap.find(x => x.id === k).t)}</span><b>${Math.round(100 * z[0] / z[1])} %</b><i></i></div>`).join('')}
-      ${w.length ? `<h2>Falsch oder offen</h2>${w.map(([a, v]) => `<details class="klapp"><summary style="color:var(--tinte)">${T(a.t)}</summary><p class="leise">${T(a.q.t)}${v == null ? ' Nicht beantwortet.' : ''}</p>${note(a)}${wf(a.r)} ${komm(a)}</details>`).join('')}` : ''}`, '<button class="kn blau breit" data-fertig>Fertig</button>', '<div class="kopf"><span style="text-align:left;font-weight:700;color:var(--tinte)">Ergebnis</span></div>');
+      ${w.length ? `<h2>Falsch oder offen</h2>${w.map(([a, v]) => `<details class="klapp"><summary style="color:var(--tinte)">${T(a.t)}</summary><p class="leise">${T(a.q.t)}${v == null ? ' Nicht beantwortet.' : ''}</p>${note(a)}${wf(a.r)} ${komm(a)}${siehe(a)}${andere(a)}</details>`).join('')}` : ''}`, '<button class="kn blau breit" data-fertig>Fertig</button>', '<div class="kopf"><span style="text-align:left;font-weight:700;color:var(--tinte)">Ergebnis</span></div>');
   }
 
   /* ---------- Einstellungen ---------- */
@@ -313,6 +316,7 @@
     if (has('q')) return frage(+d.q);
     if (has('studie')) return studie(d.studie);
     if (has('blattzu')) return zu();
+    if (has('alleauf')) { const ds = [...blatt.querySelectorAll('.aus > details')], zeig = ds.some(x => !x.open); ds.forEach(x => { x.open = zeig; }); b.textContent = zeig ? 'Erklärungen ausblenden' : 'Alle Erklärungen zeigen'; return; }
     if (has('buch')) return buch();
     if (has('buchset')) { S.c.buch = { v: +d.buchset, t: Date.now() }; save(); zu(); return toast(+d.buchset ? 'Weiter geht es ab Frage ' + (+d.buchset + 1) : 'Eintrag gelöscht'); }
     if (has('buchlern')) { const bb = buchBis(); zu(); return lernSet('Im Buch gelernt', D.q.filter(q => q.n <= bb)); }
