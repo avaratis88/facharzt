@@ -111,7 +111,7 @@
   };
 
   root.SIMS = [
-    { id: 'o2', t: 'O2-Bindungskurve', sub: 'pH, pCO2 und Temperatur verschieben die Kurve', re: 'Bindungskurve|Halbsättigung|\\bP50\\b|Bohr-Effekt|2,3-D',
+    { id: 'o2', t: 'O2-Bindungskurve', sub: 'pH, pCO2 und Temperatur verschieben die Kurve', re: '(^|[^C])O2-Bindungskurve|2,3-D', rk: '(^|[^C])O2-Bindungskurve|2,3-D',
       init: { ph: 7.4, co2: 40, T: 37, p: 40, k: 1 },
       sl: [['ph', 'pH (metabolisch)', 7.0, 7.7, .02, 2], ['co2', 'pCO2', 20, 90, 1, 0, 'mmHg'], ['T', 'Temperatur', 28, 41, .5, 1, '°C'], ['p', 'Ablesen bei pO2', 10, 110, 1, 0, 'mmHg']],
       tg: [['k', 'pCO2 verändert den pH mit (akut, 0,08 je 10 mmHg)']],
@@ -124,7 +124,7 @@
       ta: [['Bring den P50 allein über den pCO2 auf mindestens 32 mmHg.', s => o2.p50(s) >= 32 && s.ph === 7.4 && s.T === 37], ['Kühle auf 32 °C oder darunter und gleiche die Linksverschiebung über den pH wieder aus (P50 26 bis 28).', s => s.T <= 32 && Math.abs(o2.p50(s) - 27) <= 1], ['Finde eine Lage, in der bei pO2 60 mmHg weniger als 85 % gesättigt sind.', s => s.p === 60 && o2.sat(60, o2.f(s)) < 85]],
       src: 'Kurve nach Severinghaus (J Appl Physiol 1979), Verschiebung nach Kelman (J Appl Physiol 1966): pO2 × 10^[0,024 (37 − T) + 0,40 (pH − 7,40) + 0,06 (log 40 − log pCO2)]. 2,3-DPG ist nicht im Modell. Ein Anstieg verschiebt nach rechts.' },
 
-    { id: 'sb', t: 'Säure-Basen-Haushalt', sub: 'pCO2 gegen Bikarbonat, mit Kompensation', re: 'Säure-Basen|metabolische (Azidose|Alkalose)|respiratorische (Azidose|Alkalose)|Henderson',
+    { id: 'sb', t: 'Säure-Basen-Haushalt', sub: 'pCO2 gegen Bikarbonat, mit Kompensation', re: 'Säure-Basen-Haush(?!alt-R)|metabolische (Azidose|Alkalose)|respiratorische (Azidose|Alkalose)|Henderson', rn: 'Hyperthermie',
       init: { c: 40, b: 24 }, sl: [['c', 'pCO2', 15, 100, 1, 0, 'mmHg'], ['b', 'Bikarbonat', 5, 48, 1, 0, 'mmol/l']],
       draw(s) {
         const g = plot({ x: [6.9, 7.7], y: [0, 50], xl: 'pH', yl: 'Bikarbonat in mmol/l', xt: [6.9, 7.1, 7.3, 7.5, 7.7], yt: [0, 10, 20, 30, 40, 50] }), H = c => p => { const v = 0.03 * c * Math.pow(10, p - 6.1); return v > 50 ? NaN : v; };
@@ -136,7 +136,7 @@
       ta: [['Stelle eine diabetische Ketoazidose mit Bikarbonat 10 und passender Kompensation ein.', s => s.b === 10 && Math.abs(s.c - 23) <= 2], ['Stelle eine akute Hypoventilation mit pCO2 70 ein.', s => s.c === 70 && Math.abs(s.b - 27) <= 2], ['Mach daraus eine chronische Hyperkapnie: pCO2 70 bei fast normalem pH.', s => s.c === 70 && Math.abs(s.b - 34.5) <= 2.5]],
       src: 'Henderson-Hasselbalch: pH = 6,1 + log (HCO3 / (0,03 × pCO2)). Gestrichelt: Linien gleichen pCO2. Kompensation: Winters-Formel (pCO2 = 1,5 × HCO3 + 8 ± 2) und gängige Faustregeln. Die Beurteilung ersetzt weder Anionenlücke noch Klinik.' },
 
-    { id: 'fs', t: 'Frank-Starling-Kurve', sub: 'Vorlast, Kontraktilität und Nachlast', re: 'Frank-Starling|Vorlast|Preload|Schlagvolumen|Nachlast|Kontraktilität',
+    { id: 'fs', t: 'Frank-Starling-Kurve', sub: 'Vorlast, Kontraktilität und Nachlast', re: 'Frank-Starling|Vorlast|Preload|Schlagvolumen|Nachlast|Kontraktilität', rn: 'O2-Bedarf|hibernation|Koronarperfusion|Dantrolen',
       init: { e: 130, k: 100, a: 100 }, sl: [['e', 'Vorlast (EDV)', 60, 260, 5, 0, 'ml'], ['k', 'Kontraktilität', 30, 160, 5, 0, '%'], ['a', 'Nachlast', 60, 180, 5, 0, '%']],
       draw(s) {
         const g = plot({ x: [40, 280], y: [0, 160], xl: 'Enddiastolisches Volumen in ml', yl: 'Schlagvolumen in ml', xt: [50, 100, 150, 200, 250], yt: [0, 40, 80, 120, 160] }), n = { k: 100, a: 100 }, v = fs.sv(s.e, s), w = fs.sv(s.e + 20, s);
@@ -147,7 +147,7 @@
       ta: [['Bring ein schwaches Herz (Kontraktilität 50 %) ohne Volumengabe über 45 ml Schlagvolumen. Vorlast höchstens 130 ml.', s => s.k === 50 && s.e <= 130 && fs.sv(s.e, s) > 45], ['Finde bei normaler Kontraktilität und Nachlast den Punkt, ab dem +20 ml weniger als 5 % bringen.', s => s.k === 100 && s.a === 100 && fs.d(s) < 5 && fs.d(s) > 3.5], ['Erzeuge eine Ejektionsfraktion unter 30 %.', s => fs.sv(s.e, s) / s.e < .3]],
       src: 'Schematisches Modell mit frei gewählten Zahlen, die Form zählt. Ein absteigender Schenkel ist bewusst nicht gezeichnet: Am intakten Herzen ist er umstritten.' },
 
-    { id: 'ka', t: 'Kapnografie', sub: 'Kurvenformen erkennen und erklären', re: 'Kapno|etCO2|endexspiratorisch|endtidal|Tubuslage|endotrachealen Intubation',
+    { id: 'ka', t: 'Kapnografie', sub: 'Kurvenformen erkennen und erklären', re: 'Kapnogra|Kapnometr|etCO2|endtidal|CO2-Nachweis|exspiratorische CO2', rk: 'pECO2|endtidale',
       init: { ...KN }, pre: KP, quiz: true,
       sl: [['f', 'Atemfrequenz', 6, 30, 1, 0, '/min'], ['vt', 'Tidalvolumen', 300, 800, 10, 0, 'ml'], ['v', 'CO2-Produktion', 100, 600, 10, 0, 'ml/min'], ['o', 'Obstruktion', 0, 100, 5, 0, '%'], ['q', 'Lungenperfusion', 5, 100, 5, 0, '%'], ['re', 'Rückatmung (Grundlinie)', 0, 20, 1, 0, 'mmHg']],
       draw(s) { const m = ka.pa(s) > 78 ? 130 : 80, g = plot({ x: [0, 15], y: [0, m], xl: 'Zeit in s', yl: 'CO₂ in mmHg', xt: [0, 5, 10, 15], yt: m > 80 ? [0, 40, 80, 120] : [0, 20, 40, 60, 80] }); return g.wrap(`<rect class="zo" x="${g.l}" y="${g.Y(45)}" width="${g.W - g.l - g.r}" height="${g.Y(35) - g.Y(45)}"/>` + g.line(t => ka.y(t, s), 'cu', 700), 'Kapnogramm'); },
@@ -156,7 +156,7 @@
       ta: [['Gleiche eine CO2-Produktion von 400 ml/min über die Beatmung aus (paCO2 35 bis 45).', s => s.v === 400 && ka.pa(s) >= 35 && ka.pa(s) <= 45], ['Erzeuge einen etCO2 unter 20 mmHg bei normalem paCO2.', s => !s.oe && ka.et(s) < 20 && ka.pa(s) >= 35 && ka.pa(s) <= 45]],
       src: 'paCO2 = 0,863 × V̇CO2 / alveoläre Ventilation (anatomischer Totraum 150 ml, 5 % alveolärer Totraum). Die Kurvenform ist schematisch. Beim Perfusionseinbruch zeigt das Modell die ersten Minuten, der paCO2 steigt erst danach. Farbiges Band: 35 bis 45 mmHg.' },
 
-    { id: 'tof', t: 'Train of four', sub: 'Blocktiefe, Fading und Antagonisierung', re: 'train.of.four|TOF|Fading|Relaxometrie|Nervenstimulator|Phase-II|Depolarisationsblock|Restblock|Überhang',
+    { id: 'tof', t: 'Train of four', sub: 'Blocktiefe, Fading und Antagonisierung', re: 'train.of.four|\\bTOF\\b|Fading|Relaxometrie|Nervenstimulator|Phase-II|Depolarisationsblock|Restblock', rk: 'Nichtdepolarisationsblock|Phase-I|Nervenstimulator',
       init: { x: 60, b: 0 }, seg: ['b', ['Nichtdepolarisierend', 'Succinylcholin']],
       sl: [['x', 'Erholung', 0, 100, 1, 0, '%']],
       draw(s) {
@@ -169,7 +169,7 @@
       ta: [['Stelle einen tiefen Block ein, aus dem Sugammadex noch antagonisieren kann.', s => !s.b && tof.stufe(s)[0] === 'Tiefer Block'], ['Finde den gefährlichen Bereich: kein sichtbares Fading, aber noch Restblock.', s => !s.b && tof.stufe(s)[0] === 'Minimaler Block'], ['Zeige den Unterschied: alle vier Antworten auf etwa der halben Höhe.', s => s.b === 1 && Math.abs(tof.tw(s)[0] - .5) < .08]],
       src: 'Schematisch, der Regler bildet keine Zeit und keine Rezeptorbesetzung ab. Schwellen und Antagonisierung: ESAIC-Leitlinie (Fuchs-Buder, Eur J Anaesthesiol 2023; 40: 82–94), ASA-Leitlinie (Thilen, Anesthesiology 2023; 138: 13–41).' },
 
-    { id: 'mac', t: 'MAC und Alter', sub: 'Volatiles Anästhetikum plus Lachgas', re: '\\bMAC\\b|alveoläre Konzentration',
+    { id: 'mac', t: 'MAC und Alter', sub: 'Volatiles Anästhetikum plus Lachgas', re: '\\bMAC\\b|minimale alveoläre', rn: 'Naloxon|Berghöhe',
       init: { a: 40, g: 0, et: 45, n: 0 }, seg: ['g', G.map(g => g[0])],
       sl: [['a', 'Alter', 1, 95, 1, 0, 'Jahre'], ['et', 'Endtidal', 0, 100, 1, 0, '', s => de(s.et / 100 * G[s.g][2], 2) + ' Vol.-%'], ['n', 'Lachgas endtidal', 0, 70, 5, 0, 'Vol.-%']],
       draw(s) { const m = G[s.g][2], g = plot({ x: [0, 95], y: [0, m], xl: 'Alter in Jahren', yl: 'Vol.-% endtidal', xt: [0, 20, 40, 60, 80], yt: m > 10 ? [0, 4, 8, 12] : m > 3 ? [0, 1, 2, 3, 4] : [0, 1, 2, 3] }), q = 1 - s.n / 104; return g.wrap((s.n ? g.line(a => mac.at(a, s.g), 'ref', 90, 1) : '') + g.line(a => Math.max(0, mac.at(a, s.g) * (1 - s.n / mac.n2o(a))), 'cu', 90, 1) + g.dot(s.a, s.et / 100 * m), 'MAC in Abhängigkeit vom Alter'); },

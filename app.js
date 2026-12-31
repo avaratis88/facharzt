@@ -51,7 +51,8 @@
   const note = a => { const n = C.notiz(a.h); return n ? `<div class="hinw"><b>${n.alt ? 'Buchlösung heute überholt' : n.x ? 'Buchlösung vermutlich falsch' : 'Notiz zum Buchtext'}</b>${T(n.t)}${n.alt ? ' In der Prüfung kann noch die Antwort aus dem Buch erwartet werden.' : ''}${n.q ? `<small>${quellen(n.q)}</small>` : ''}${n.st ? `<small>${{ A: 'An Quelle geprüft', B: 'Fachwissen, nicht an Quelle geprüft', C: 'Vermutung' }[n.st] || 'Belegstufe ' + n.st}</small>` : ''}</div>` : ''; };
   const strittig = a => { const n = C.notiz(a.h); return !!(n && n.x); };
   const rx = {}; const hat = (re, s) => re && (rx[re] || (rx[re] = new RegExp(re, 'i'))).test(s);
-  const passend = a => { const s = a.q.t + ' ' + a.t + ' ' + a.c; return { sim: SIMS.find(x => hat(x.re, a.q.t + ' ' + a.t)) || SIMS.find(x => hat(x.re, s)), pa: D.pa.find(x => hat(x.re, a.q.t + ' ' + a.t)) }; };
+  // Zuordnung: erst die Frage, dann die Aussage; der Kommentar nur über die engeren Stichwörter rk. rn schließt aus.
+  const passend = a => { const f = a.q.t, s = f + ' ' + a.t, sim = SIMS.filter(x => !hat(x.rn, s)); return { sim: sim.find(x => hat(x.re, f)) || sim.find(x => hat(x.re, s)) || sim.find(x => hat(x.rk, a.c)), pa: D.pa.find(x => hat(x.re, f)) || D.pa.find(x => hat(x.re, s)) }; };
   const helfer = a => { const p = passend(a); return (p.sim ? `<button class="kn" data-sim="${p.sim.id}">${I('visuell')} ${T(p.sim.t)}</button>` : '') + (p.pa ? `<button class="kn" data-paar="${p.pa.id}">${T(p.pa.a)} oder ${T(p.pa.b)}?</button>` : ''); };
   const absVon = q => D.abs[q.s];
   // „Siehe Antwort a“ steht im Buch neben a, hier nicht: Text dazuholen
