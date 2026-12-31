@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
+<title>Facharzt</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#E8EFF3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0D1A23" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Facharzt">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app" tabindex="-1"></main>
+<nav id="nav" aria-label="Bereiche"></nav>
+<div id="lern" hidden></div>
+<div id="blatt" hidden role="dialog" aria-modal="true"></div>
+<div id="mk" hidden><button id="mkb" type="button">Textstelle markieren</button></div>
+<div id="toast" role="status"></div>
+<input id="datei" type="file" accept=".txt,.json,text/plain,application/json" hidden>
+<noscript>Die App braucht JavaScript.</noscript>
+<script src="core.js"></script>
+<script src="sims.js"></script>
+<script src="sync.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

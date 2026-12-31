@@ -1,0 +1,371 @@
+(function () {
+  'use strict';
+  const C = Core, $ = s => document.querySelector(s), app = $('#app'), lern = $('#lern'), blatt = $('#blatt');
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const T = s => esc(C.chem(s));
+  const heute = () => C.dayNum();
+  const I = (n, c = '') => `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${{
+    heute: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 2.8v4M16 2.8v4M8.5 15l2.4 2.4 4.6-4.6"/>', karte: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>',
+    visuell: '<path d="M3.5 3.5v17h17"/><path d="M6.5 17c5 0 4-10.500 8-10.500h6"/>', stern: '<path d="M6.500 3.500h11v17l-5.500-4.200-5.500 4.200z"/>', pruef: '<circle cx="12" cy="13.500" r="7.500"/><path d="M12 9.500v4l2.600 1.800M9.500 2.800h5"/>',
+    zu: '<path d="M6 6l12 12M18 6L6 18"/>', rad: '<path d="M4 7h9M17.500 7H20M4 17h2.500M11 17h9"/><circle cx="15" cy="7" r="2.300"/><circle cx="8.700" cy="17" r="2.300"/>', ja: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', nein: '<path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/>', pf: '<path d="M9 5.500l6.500 6.500L9 18.500"/>'
+  }[n]}</svg>`;
+
+  /* ---------- Speicher ---------- */
+  const ls = { get(k, d) { try { const v = localStorage.getItem('fa-' + k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem('fa-' + k, JSON.stringify(v)); } catch { toast('Speicher voll. Der Lernstand konnte nicht gesichert werden.'); } }, del(k) { localStorage.removeItem('fa-' + k); } };
+  const idb = (m, fn) => new Promise((ok, no) => { const r = indexedDB.open('facharzt', 1); r.onupgradeneeded = () => r.result.createObjectStore('i'); r.onerror = () => no(r.error); r.onsuccess = () => { const db = r.result, t = db.transaction('i', m), q = fn(t.objectStore('i')); t.oncomplete = () => { db.close(); ok(q && q.result); }; t.onerror = () => { db.close(); no(t.error); }; }; });
+  let D = null, S = C.merge(C.leer(), ls.get('stand', {}));
+  const dev = ls.get('geraet') || (() => { const d = Math.random().toString(36).slice(2, 8); ls.set('geraet', d); return d; })();
+  let tab = 'heute', vis = 'sim', timerSync = 0;
+  const save = () => { ls.set('stand', S); clearTimeout(timerSync); if (ls.get('sync')) timerSync = setTimeout(syncNow, 20000); };
+  let tt; const toast = s => { const t = $('#toast'); t.textContent = s; t.classList.add('an'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('an'), 3200); };
+
+  async function setInhalt(txt, sha = null) { const d = C.parse(txt); await idb('readwrite', o => o.put(txt, 'txt')); ls.set('inhaltsha', sha); D = d; }
+
+  let laeuft = null, syncText = '';
+  function syncNow(laut) {
+    const c = ls.get('sync'); if (!c) return Promise.resolve();
+    if (laeuft) return laeuft;
+    clearTimeout(timerSync);
+    return laeuft = Sync.abgleich(Sync.GitHub(c), { get: () => S, set: z => { S = z; ls.set('stand', S); }, inhaltSha: () => ls.get('inhaltsha'), setInhalt })
+      .then(r => { syncText = 'Zuletzt abgeglichen um ' + new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr'; if (laut === true) toast('Abgeglichen'); if (r.neu) toast('Neue Inhalte geladen'); if (lern.hidden && blatt.hidden) render(); })
+      .catch(e => { syncText = Sync.fehler(e); if (laut === true || e.status) toast(syncText); const x = $('#syst'); if (x) x.textContent = syncText; })
+      .finally(() => { laeuft = null; });
+  }
+
+  /* ---------- Gemeinsame Bausteine ---------- */
+  const buchBis = () => S.c.buch ? S.c.buch.v : 0;
+  const gemerkt = id => !!(S.m[id] && S.m[id].on);
+  const merke = id => { S.m[id] = { on: !gemerkt(id), t: Date.now() }; save(); toast(gemerkt(id) ? 'Gemerkt' : 'Nicht mehr gemerkt'); };
+  const stern = (id, was) => `<button class="rund stern" data-stern="${id}" aria-pressed="${gemerkt(id)}" aria-label="${was} merken">${I('stern')}</button>`;
+  function zelle(q) { let m = 0, n = 0, X = false; for (const a of q.a) { const r = S.s[a.id]; if (r) { n++; m += C.mastery(r); if (r.g === 'X') X = true; } } const v = !n ? 0 : m / q.a.length; return { c: (!n ? (q.n <= buchBis() ? 'buch' : '') : v >= 2.6 ? 's3' : v >= 1.4 ? 's2' : 's1') + (X ? ' X' : '') }; }
+  const marken = aid => Object.entries(S.h).filter(([, h]) => h.a === aid && !h.del).map(([k, h]) => ({ k, ...h }));
+  /* Kommentar mit Markierungen. Die Stelle wird über den Text gesucht, damit sie Korrekturen der Inhalte übersteht. */
+  function komm(a) {
+    const t = C.chem(a.c), rs = [];
+    for (const h of marken(a.id)) { let s = t.slice(h.s, h.e) === h.q ? h.s : t.indexOf(h.q); if (s >= 0) rs.push([s, s + h.q.length, h.k]); }
+    rs.sort((x, y) => x[0] - y[0]); let o = '', p = 0;
+    for (const [s, e, k] of rs) { if (e <= p) continue; const s2 = Math.max(s, p); o += esc(t.slice(p, s2)) + `<mark data-mk="${esc(k)}">${esc(t.slice(s2, e))}</mark>`; p = e; }
+    return `<div class="komm" data-a="${a.id}">${o + esc(t.slice(p))}</div>` ;
+  }
+  const note = a => { const n = C.notiz(a.h); return n ? `<div class="hinw"><b>${n.x ? 'Buchlösung vermutlich falsch' : 'Notiz zum Buchtext'}</b>${T(n.t)}${n.q ? `<small>Quelle: ${T(n.q)}</small>` : ''}${n.st ? `<small>${{ A: 'An Quelle geprüft', B: 'Fachwissen, nicht an Quelle geprüft', C: 'Vermutung' }[n.st] || 'Belegstufe ' + n.st}</small>` : ''}</div>` : ''; };
+  const strittig = a => { const n = C.notiz(a.h); return !!(n && n.x); };
+  const rx = {}; const hat = (re, s) => re && (rx[re] || (rx[re] = new RegExp(re, 'i'))).test(s);
+  const passend = a => { const s = a.q.t + ' ' + a.t + ' ' + a.c; return { sim: SIMS.find(x => hat(x.re, a.q.t + ' ' + a.t)) || SIMS.find(x => hat(x.re, s)), pa: D.pa.find(x => hat(x.re, a.q.t + ' ' + a.t)) }; };
+  const helfer = a => { const p = passend(a); return (p.sim ? `<button class="kn" data-sim="${p.sim.id}">${I('visuell')} ${T(p.sim.t)}</button>` : '') + (p.pa ? `<button class="kn" data-paar="${p.pa.id}">${T(p.pa.a)} oder ${T(p.pa.b)}?</button>` : ''); };
+  const absVon = q => D.abs[q.s];
+  const wf = r => `<span class="wf ${r ? 'r' : 'f'}">${r ? 'Richtig.' : 'Falsch.'}</span>`;
+
+  /* ---------- Bereiche ---------- */
+  const NAV = [['heute', 'Heute'], ['karte', 'Kapitel'], ['visuell', 'Visuell'], ['stern', 'Gemerkt'], ['pruef', 'Prüfung']];
+  function render() {
+    $('#nav').hidden = !D;
+    if (!D) return start();
+    $('#nav').innerHTML = NAV.map(([k, t]) => `<button data-tab="${k}" ${k === tab ? 'aria-current="page"' : ''}>${I(k)}${t}</button>`).join('');
+    ({ heute: vHeute, karte: vKarte, visuell: vVisuell, stern: vStern, pruef: vPruef })[tab]();
+  }
+  function start() {
+    app.innerHTML = `<h1>Inhalte laden</h1><p style="margin-top:14px">Die App ist noch leer. Wähle einmal die Datei <b>facharzt-inhalte.txt</b>. Sie bleibt auf diesem Gerät.</p>
+      <button class="etikett" data-datei>Datei auswählen</button><h2>Oder aus deinem privaten Daten-Repo</h2><p>Damit sind Inhalte und Lernstand auf allen Geräten gleich.</p>${syncForm()}`;
+  }
+  const syncForm = () => { const c = ls.get('sync') || {}, o = location.hostname.endsWith('.github.io') ? location.hostname.split('.')[0] : ''; return `<label class="f">Daten-Repo<input class="feld" id="srepo" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="name/repo" value="${esc(c.repo || (o ? o + '/facharzt-daten' : ''))}"></label><label class="f">Zugangsschlüssel<input class="feld" id="stok" type="password" autocomplete="off" placeholder="github_pat_…" value=""></label><p class="leise" style="margin-top:8px">Der Schlüssel bleibt auf diesem Gerät und geht nur an GitHub. <a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens/new?name=Facharzt-App&expires_in=366&contents=write">Schlüssel bei GitHub erstellen</a></p><button class="kn blau breit" data-syncan>Verbinden</button><p class="leise" id="syst" role="status">${esc(syncText)}</p>`; };
+
+  function vHeute() {
+    const h = heute(), due = C.dueList(D, S, h), X = D.q.flatMap(q => q.a).filter(a => S.s[a.id] && S.s[a.id].g === 'X'), se = C.streak(S, h), bb = buchBis();
+    const neu = D.q.reduce((n, q) => n + (q.n > bb ? q.a.filter(a => !S.s[a.id]).length : 0), 0), mo = h - (new Date().getDay() + 6) % 7;
+    const heuteN = Object.values(S.d[C.dayKey(h)] || {}).reduce((n, e) => n + e.n, 0), sitzt = Object.values(S.s).filter(r => C.mastery(r) === 3).length;
+    const nq = D.q.find(q => q.n > bb && q.a.some(a => !S.s[a.id]));
+    app.innerHTML = `<div class="kopf"><h1>${se > 1 ? se + ' Lerntage in Folge' : se === 1 ? 'Erster Lerntag' : 'Heute anfangen'}</h1><button class="rund" data-ein aria-label="Einstellungen">${I('rad')}</button></div>
+      <div class="woche" aria-label="Lerntage dieser Woche">${['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((t, i) => `<div class="${C.dayActive(S, mo + i) ? 'an ' : ''}${mo + i === h ? 'heute' : ''}"><i>${C.dayActive(S, mo + i) ? '✓' : ''}</i>${t}</div>`).join('')}</div>
+      <button class="etikett" data-runde>5-Minuten-Runde<small>${due.length ? due.length + (due.length === 1 ? ' Aussage' : ' Aussagen') + ' zur Wiederholung' + (neu ? ', dazu neue' : '') : neu ? 'Neue Aussagen, Kapitel gemischt' : 'Heute ist nichts fällig'}</small></button>
+      <div style="margin-top:22px">
+      ${nq ? `<button class="zeile" data-weiter><span><b>${bb ? 'Weiter im Buch' : 'Der Reihe nach lernen'}</b><small>ab Frage ${nq.n}, Seite ${nq.p}, ${T(absVon(nq).t)}</small></span>${I('pf', 'pfeil')}</button>` : ''}
+      ${X.length ? `<button class="zeile" data-risk><span><b>Sicher, aber falsch</b><small>Hier täuscht dich dein Gefühl</small></span><span class="zahl" style="flex:none">${X.length}</span>${I('pf', 'pfeil')}</button>` : ''}
+      <button class="zeile" data-buch><span><b>Buchseite eintragen</b><small>${bb ? 'Im Buch gelernt bis Frage ' + bb + ' (Seite ' + D.q.find(q => q.n === bb).p + ')' : 'Schon im Buch gelernt? Ab deiner Seite weitermachen'}</small></span>${I('pf', 'pfeil')}</button></div>
+      <h2>${sitzt ? sitzt + ' von ' + D.q.length * 5 + ' Aussagen sitzen' : 'Deine Landkarte'}</h2>
+      <button class="mini" data-tab="karte" aria-label="Kapitel öffnen">${D.q.map(q => `<i class="${zelle(q).c}"></i>`).join('')}</button>
+      <p class="leise" style="margin-top:10px">${heuteN ? 'Heute beantwortet: ' + heuteN + '. ' : ''}Ein einzelner freier Tag unterbricht die Serie nicht.</p>`;
+  }
+
+  let such = '';
+  function vKarte() {
+    app.innerHTML = `<div class="kopf"><h1>Kapitel</h1></div><input class="feld" id="such" type="search" placeholder="Fragen durchsuchen" aria-label="Fragen durchsuchen" value="${esc(such)}"><div id="erg"></div>`;
+    ergebnis();
+  }
+  function ergebnis() {
+    const e = $('#erg'), w = C.norm(such).split(/\s+/).filter(x => x.length > 1);
+    if (w.length) {
+      const o = []; for (const q of D.q) { const all = C.norm(q.t + ' ' + q.a.map(a => a.t + ' ' + a.c).join(' ')); if (w.every(x => all.includes(x))) o.push(q); }
+      e.innerHTML = `<p class="leise" style="margin:14px 0">${o.length} ${o.length === 1 ? 'Frage' : 'Fragen'}</p>` + o.slice(0, 60).map(frZeile).join('') + (o.length > 60 ? '<p class="leise">Weitere Treffer ausgeblendet. Suche eingrenzen.</p>' : ''); return;
+    }
+    const L = (c, t) => `<span><i class="z ${c}"></i>${t}</span>`;
+    e.innerHTML = `<div class="legende">${L('', 'neu')}${buchBis() ? L('buch', 'im Buch gelernt') : ''}${L('s1', 'wacklig')}${L('s2', 'im Aufbau')}${L('s3', 'sitzt')}${L('X', 'sicher, aber falsch')}</div>` + D.kap.map(k => {
+      const ab = D.abs.filter(a => a.k === k.id), qs = ab.flatMap(a => a.q);
+      return `<div class="kap"><h2>${k.id}  ${T(k.t)}</h2><button class="kn" data-kap="${k.id}">Lernen</button></div>` + ab.map(a => `<section class="absatz">${ab.length > 1 ? `<header><div><h3>${T(a.t)}</h3><span class="leise">${stat(a.q)}</span></div><button class="kn text" data-abs="${a.id}">Lernen</button></header>` : `<p class="leise">${stat(qs)}</p>`}<div class="netz">${a.q.map(q => `<button class="z ${zelle(q).c}" data-q="${q.n}" aria-label="Frage ${q.n}">${q.n}</button>`).join('')}</div></section>`).join('');
+    }).join('') + (D.st.length ? `<div class="kap"><h2>9  Klinische Studien</h2></div>${D.st.map(s => `<button class="zeile" data-studie="${s.id}"><span><b>${T(s.t)}</b><small>${esc(s.zit.split(/\(\d{4}\)/)[0].split(',')[0])}, ${(s.zit.match(/\((\d{4})\)/) || [])[1] || ''}</small></span>${I('pf', 'pfeil')}</button>`).join('')}` : '');
+  }
+  const stat = qs => { const n = qs.length * 5, b = qs.reduce((s, q) => s + q.a.filter(a => S.s[a.id]).length, 0), k = qs.reduce((s, q) => s + q.a.filter(a => C.mastery(S.s[a.id]) === 3).length, 0); return `${qs.length} Fragen, ${b ? `${Math.round(100 * b / n)} % gesehen, ${Math.round(100 * k / n)} % sitzen` : buchBis() >= qs[qs.length - 1].n ? 'im Buch gelernt' : 'noch neu'}`; };
+  const frZeile = q => `<button class="zeile" data-q="${q.n}"><span><b>${T(q.t)}</b><small>Frage ${q.n}, Seite ${q.p}, ${T(absVon(q).t)}</small></span>${I('pf', 'pfeil')}</button>`;
+
+  function vVisuell() {
+    app.innerHTML = `<div class="kopf"><h1>Visuell</h1></div><div class="seg"><button data-vis="sim" aria-pressed="${vis === 'sim'}">Simulatoren</button><button data-vis="paar" aria-pressed="${vis === 'paar'}">Verwechslungspaare</button></div>` +
+      (vis === 'sim' ? SIMS.map(s => `<button class="zeile" data-sim="${s.id}"><span><b>${T(s.t)}</b><small>${T(s.sub)}</small></span><span class="leise" style="flex:none">${s.ta.filter((_, i) => S.c['a-' + s.id + i]).length}/${s.ta.length}</span>${I('pf', 'pfeil')}</button>`).join('') + '<p class="quelle">Eigene Modelle dieser App, nicht aus dem Buch. Die Zahl rechts zeigt gelöste Aufgaben.</p>'
+        : (D.pa.length ? `<button class="etikett" data-pquiz style="margin-bottom:18px">Zuordnen üben<small>10 Merkmale aus allen Paaren</small></button>` + D.pa.map(p => `<button class="zeile" data-paar="${p.id}"><span><b>${T(p.a)}</b><small>oder ${T(p.b)}</small></span>${I('pf', 'pfeil')}</button>`).join('') + '<p class="quelle">Mit KI aus Lehrbuchwissen erstellt, nicht aus dem Buch und nicht fachlich gegengelesen.</p>' : '<p>In deiner Inhaltsdatei sind keine Paare.</p>'));
+  }
+
+  let sf = 'alle';
+  function vStern() {
+    const hs = Object.entries(S.h).filter(([, h]) => !h.del && D.byId[h.a]).sort((a, b) => b[1].t - a[1].t), as = Object.keys(S.m).filter(k => gemerkt(k) && D.byId[k]).map(k => D.byId[k]), qs = Object.keys(S.m).filter(k => gemerkt(k) && /^\d+$/.test(k)).map(k => D.q.find(q => q.n === +k)).filter(Boolean);
+    const n = hs.length + as.length + qs.length, z = k => sf === 'alle' || sf === k;
+    app.innerHTML = `<div class="kopf"><h1>Gemerkt</h1></div>` + (n ? `<div class="seg">${[['alle', 'Alle'], ['h', 'Stellen'], ['a', 'Aussagen'], ['q', 'Fragen']].map(([k, t]) => `<button data-sf="${k}" aria-pressed="${sf === k}">${t}</button>`).join('')}</div>
+      <button class="kn blau breit" data-sternlern style="margin-bottom:18px">Gemerktes lernen</button>` +
+      (z('h') ? hs.map(([, h]) => { const a = D.byId[h.a]; return `<button class="zeile" data-q="${a.q.n}"><span><span class="komm"><mark>${esc(h.q)}</mark></span><small>${T(a.q.t)}, Seite ${a.q.p}</small></span>${I('pf', 'pfeil')}</button>`; }).join('') : '') +
+      (z('a') ? as.map(a => `<button class="zeile" data-q="${a.q.n}"><span><b>${T(a.t)}</b><small>${T(a.q.t)}, Seite ${a.q.p}</small></span>${I('pf', 'pfeil')}</button>`).join('') : '') + (z('q') ? qs.map(frZeile).join('') : '')
+      : `<p>Hier sammelt sich, was du dir merkst.</p><ul><li>Lesezeichen antippen: ganze Frage oder einzelne Aussage merken.</li><li>Text im Kommentar auswählen, dann „Textstelle markieren“.</li><li>Eine Markierung antippen, um sie zu entfernen.</li></ul>`);
+  }
+
+  /* ---------- Lernrunde ---------- */
+  let R = null, uhr = 0;
+  function runde(titel, liste, o = {}) {
+    if (!liste.length) return toast('Hier ist gerade nichts zu lernen.');
+    R = { titel, q: liste.slice(), i: 0, log: [], min: o.min || 0, rest: (o.min || 0) * 60, wdh: {}, z: 'frage', t0: Date.now() };
+    lern.hidden = false; document.body.style.overflow = 'hidden'; karte();
+    clearInterval(uhr); if (R.min) uhr = setInterval(() => { if (document.hidden || !R || R.z === 'ende') return; R.rest = Math.max(0, R.rest - 1); const z = $('#zeit'), l = $('#lauf'); if (z) z.textContent = mmss(R.rest); if (l) l.style.width = 100 * (1 - R.rest / (R.min * 60)) + '%'; }, 1000);
+  }
+  const mmss = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  const rahmen = (mitte, unten, kopf) => { lern.innerHTML = `<div class="innen"><div class="oben">${kopf}</div><div class="karte">${mitte}</div><div class="unten">${unten}</div></div>`; lern.scrollTop = 0; };
+  const rkopf = () => `<div class="kopf"><button class="rund" data-ende aria-label="Runde beenden">${I('zu')}</button><span>${T(R.titel)}</span><span class="zeit" id="zeit" style="flex:none">${R.min ? mmss(R.rest) : (R.i + 1) + '/' + R.q.length}</span></div><div class="lauf"><i id="lauf" style="width:${R.min ? 100 * (1 - R.rest / (R.min * 60)) : 100 * R.i / R.q.length}%"></i></div>`;
+  function karte() {
+    const a = R.q[R.i], w = R.wdh[a.id];
+    R.z = 'frage';
+    rahmen(`<p class="stamm">${T(a.q.t)}</p><p class="aussage" lang="de">${T(a.t)}</p>${w ? '<p class="leise" style="margin-top:14px">Zweiter Anlauf</p>' : ''}`,
+      `<div class="pad"><button data-ant="1s">Richtig<small>sicher</small></button><button data-ant="0s">Falsch<small>sicher</small></button><button class="ger" data-ant="1g">Richtig<small>geraten</small></button><button class="ger" data-ant="0g">Falsch<small>geraten</small></button></div>`, rkopf());
+  }
+  function antwort(v) {
+    const a = R.q[R.i], buchOk = (v[0] === '1') === a.r, anders = strittig(a) && !buchOk, ok = buchOk || anders, sure = v[1] === 's' && !anders, h = heute();
+    R.vor = { s: S.s[a.id], d: JSON.stringify(S.d), q: R.q.slice(), w: { ...R.wdh } };
+    const rep = !!R.wdh[a.id], r = C.grade(S, a.id, ok, sure, { rep }); C.count(S, dev, h, ok);
+    R.log.push({ a, ok, sure, rep });
+    if (!ok && (R.wdh[a.id] || 0) < 2) { R.wdh[a.id] = (R.wdh[a.id] || 0) + 1; R.q.splice(Math.min(R.q.length, R.i + (sure ? 4 : 7)), 0, a); }
+    save(); R.z = 'antwort';
+    const tage = r.due - h, wann = !ok ? 'Kommt gleich noch einmal und morgen wieder.' : tage === 1 ? 'Kommt morgen wieder.' : `Kommt in ${tage} Tagen wieder.`;
+    const t = anders ? 'Anders als im Buch, zählt nicht als Fehler.' : ok ? (sure ? 'Stimmt.' : 'Richtig geraten.') : (sure ? 'Sicher, aber falsch.' : 'Daneben.');
+    rahmen(`<p class="stamm">${T(a.q.t)}</p><p class="aussage" lang="de" style="font-size:21px">${T(a.t)}</p>
+      <div class="urteil ${ok ? 'gut' : 'weg'}" role="status">${I(ok ? 'ja' : 'nein')}<div>${t} ${anders ? 'Buchlösung' : 'Die Aussage ist'}${anders ? ': ' : ' '}${a.r ? 'richtig' : 'falsch'}.<small>${wann}</small></div></div>
+      ${note(a)}${ok && sure ? `<details class="klapp"><summary>Kommentar</summary>${komm(a)}</details>` : komm(a)}
+      <div class="werk">${helfer(a)}</div><div class="werk">${stern(a.id, 'Aussage')}<button class="kn text" data-q="${a.q.n}">Ganze Frage</button><button class="kn text" data-zurueck>Vertippt</button></div>`,
+      `<button class="kn blau breit" data-next style="min-height:56px;font-size:20px">Weiter</button>`, rkopf());
+    $('[data-next]').focus({ preventScroll: true });
+  }
+  function next() { R.i++; if (R.i >= R.q.length || (R.min && R.rest <= 0)) return ende(); karte(); }
+  function ende() {
+    if (!R || !R.log.length) return schliessen();
+    R.z = 'ende'; const e = R.log.filter(x => !x.rep), ok = e.filter(x => x.ok).length, w = [...new Map(e.filter(x => !x.ok).map(x => [x.a.id, x])).values()], h = heute();
+    if (R.min && R.rest <= 0 || R.i >= R.q.length) C.count(S, dev, h, true, true);
+    save(); syncNow();
+    const mor = D.q.reduce((n, q) => n + q.a.filter(a => S.s[a.id] && S.s[a.id].due <= h + 1).length, 0), se = C.streak(S, h);
+    rahmen(`<p class="gross">${ok} von ${e.length}</p><p>beim ersten Anlauf richtig</p><div class="spur" aria-hidden="true">${e.map(x => `<i class="${x.ok ? '' : 'f'}">${x.ok ? '✓' : '✕'}</i>`).join('')}</div>
+      <p>${se > 0 ? (se === 1 ? 'Der erste Lerntag steht.' : `${se} Lerntage in Folge.`) + ' ' : ''}${mor ? `Bis morgen sind ${mor} ${mor === 1 ? 'Aussage' : 'Aussagen'} zur Wiederholung dran.` : 'Morgen ist nichts fällig.'}</p>
+      ${w.length ? '<h2>Noch offen</h2>' + w.map(x => `<button class="zeile" data-q="${x.a.q.n}"><span><b>${T(x.a.t)}</b><small>${x.sure ? 'Sicher, aber falsch. ' : ''}${T(x.a.q.t)}</small></span>${I('pf', 'pfeil')}</button>`).join('') : ''}`,
+      `<div class="reihe" style="margin:0">${R.i < R.q.length ? '<button class="kn" data-mehr>Ohne Uhr weiter</button>' : ''}<button class="kn blau" data-fertig>Fertig</button></div>`, `<div class="kopf"><span style="text-align:left;font-weight:700;color:var(--tinte)">${T(R.titel)}</span></div>`);
+  }
+  function schliessen() { clearInterval(uhr); R = null; lern.hidden = true; lern.innerHTML = ''; document.body.style.overflow = ''; render(); }
+
+  const lernSet = (t, qs) => { const l = C.plan(D, S, heute(), { qs, max: 100 }); if (l.length) return runde(t, l); runde(t + ', Wiederholung', C.shuffle(qs.flatMap(q => q.a)).slice(0, 40)); };
+
+  /* ---------- Blätter ---------- */
+  let ruf = null;
+  const auf = (h, r) => { blatt.innerHTML = `<div class="innen"><div class="oben"><div class="kopf"><span></span><button class="rund" data-blattzu aria-label="Schließen">${I('zu')}</button></div></div><div class="karte" style="padding-top:0">${h}</div></div>`; blatt.hidden = false; blatt.scrollTop = 0; ruf = r || null; document.body.style.overflow = 'hidden'; $('[data-blattzu]').focus({ preventScroll: true }); };
+  const zu = () => { blatt.hidden = true; blatt.innerHTML = ''; mk.hidden = true; ruf = null; if (lern.hidden) { document.body.style.overflow = ''; const y = scrollY; render(); scrollTo(0, y); } };
+  function frage(n) {
+    const q = D.q.find(q => q.n === n), i = D.q.indexOf(q);
+    auf(`<p class="leise" style="margin:0 0 4px">Frage ${q.n}, Seite ${q.p}, ${T(absVon(q).t)}</p><div style="display:flex;gap:10px"><h1 style="flex:1;font-size:25px" lang="de">${T(q.t)}</h1>${stern(q.n, 'Frage')}</div><div class="reihe" style="margin:16px 0"><button class="kn blau" data-qlern="${q.n}">Diese Frage lernen</button></div>
+      ${q.a.map(a => `<div class="aus"><div class="t"><b>${a.k}</b><p lang="de">${T(a.t)}</p>${stern(a.id, 'Aussage')}</div><details class="klapp" style="border:0;margin-left:26px" ${marken(a.id).length ? 'open' : ''}><summary>Antwort</summary>${note(a)}${wf(a.r)} ${komm(a)}<div class="werk">${helfer(a)}</div></details></div>`).join('')}
+      <div class="reihe">${i > 0 ? `<button class="kn" data-q="${D.q[i - 1].n}">Frage ${D.q[i - 1].n}</button>` : ''}${i < D.q.length - 1 ? `<button class="kn" data-q="${D.q[i + 1].n}">Frage ${D.q[i + 1].n}</button>` : ''}</div>`);
+  }
+  function studie(id) { const s = D.st.find(s => s.id === id); auf(`<h1 style="font-size:25px" lang="de">${T(s.t)}</h1>${s.n ? `<p class="leise" style="margin-top:8px">${esc(s.n)}</p>` : ''}<p class="merk" style="margin-top:16px">${T(s.fazit)}</p><h2>Zusammenfassung (englisch)</h2><p lang="en">${esc(s.txt)}</p><p class="quelle">${esc(s.zit)}</p>`); }
+  function buch() {
+    auf(`<h1>Buchseite eintragen</h1><p style="margin-top:12px">Bis zu welcher Seite hast du im Buch gelernt?</p><input class="feld" id="seite" type="number" inputmode="numeric" min="3" max="288" aria-label="Buchseite" value="${buchBis() ? D.q.find(q => q.n === buchBis()).p : ''}"><div id="sinfo" style="margin-top:16px"></div>`);
+    seite();
+  }
+  function seite() {
+    const v = +$('#seite').value, e = $('#sinfo'), bb = buchBis();
+    const alt = bb ? `<div class="reihe"><button class="kn" data-buchlern>Bereits Gelerntes abfragen</button><button class="kn text" data-buchset="0">Eintrag löschen</button></div>` : '';
+    if (!v) { e.innerHTML = alt; return; }
+    const auf_ = D.q.filter(q => q.p === v), vor = D.q.filter(q => q.p < v).pop(), opt = [vor, ...auf_].filter(Boolean);
+    e.innerHTML = opt.length ? `<p>${auf_.length ? 'Welche Frage hast du zuletzt bearbeitet?' : 'Auf dieser Seite beginnt keine neue Frage.'}</p>${opt.map(q => `<button class="zeile" data-buchset="${q.n}"><span><b>Frage ${q.n}</b><small>Seite ${q.p}: ${T(q.t)}</small></span>${I('pf', 'pfeil')}</button>`).join('')}<p class="leise" style="margin-top:14px">Alles davor gilt als „im Buch gelernt“, nicht als gekonnt. Neue Aussagen kommen erst danach. Abfragen kannst du die früheren Fragen jederzeit.</p>${alt}` : '<p>Vor dieser Seite stehen keine Fragen.</p>' + alt;
+  }
+
+  /* ---------- Simulator ---------- */
+  let sim = null;
+  function simAuf(id) {
+    const m = SIMS.find(s => s.id === id); sim = { m, s: { ...m.init }, quiz: null };
+    auf(`<h1 style="font-size:26px">${T(m.t)}</h1><div id="simk" class="sim" style="margin-top:14px"></div>`); simBau();
+  }
+  function simBau() {
+    const { m, s, quiz } = sim, k = $('#simk');
+    k.innerHTML = (m.seg ? `<div class="seg">${m.seg[1].map((t, i) => `<button data-sseg="${i}" aria-pressed="${s[m.seg[0]] === i}">${t}</button>`).join('')}</div>` : '') + (m.quiz ? `<div class="seg"><button data-squiz="0" aria-pressed="${!quiz}">Ausprobieren</button><button data-squiz="1" aria-pressed="${!!quiz}">Erkennen</button></div>` : '') +
+      `<div class="simfl"><div><div id="sbild"></div>${quiz ? '' : '<div class="werte" id="swert"></div>'}<p class="sagt" id="ssagt" role="status"></p></div><div>` +
+      (quiz ? `<div class="wahl">${quiz.opt.map(i => `<button class="kn ${quiz.ant == null ? '' : i === quiz.r ? 'r' : i === quiz.ant ? 'f' : ''}" data-sant="${i}" ${quiz.ant != null ? 'disabled style="opacity:1"' : ''}>${T(m.pre[i][0])}</button>`).join('')}</div>${quiz.ant != null ? '<button class="kn blau breit" data-squiz="1" style="margin-top:12px">Nächste Kurve</button>' : ''}`
+        : (m.pre ? `<div class="chips">${m.pre.map((p, i) => `<button class="kn" data-spre="${i}">${T(p[0])}</button>`).join('')}</div>` : '') + m.sl.map(([key, l, a, b, st, n, u, f]) => `<label class="regler"><span>${T(l)}<b id="w-${key}"></b></span><input type="range" data-sl="${key}" min="${a}" max="${b}" step="${st}" value="${s[key]}"></label>`).join('') + (m.tg || []).map(([key, l]) => `<label class="haken"><input type="checkbox" data-tg="${key}" ${s[key] ? 'checked' : ''}>${T(l)}</label>`).join('') + '<button class="kn text" data-snull>Zurücksetzen</button>') +
+      `</div></div>${quiz ? '' : '<h2>Aufgaben</h2><ul class="auf" id="sauf"></ul>'}<p class="quelle">${T(m.src)}</p><p class="quelle">Lernmodell dieser App, mit KI erstellt. Nicht für Entscheidungen am Patienten.</p>`;
+    simZeig();
+  }
+  function simZeig() {
+    const { m, s, quiz } = sim; $('#sbild').innerHTML = m.draw(s);
+    $('#ssagt').textContent = C.chem(quiz ? (quiz.ant == null ? 'Welche Störung zeigt die Kurve?' : (quiz.ant === quiz.r ? 'Stimmt. ' : 'Das ist: ' + m.pre[quiz.r][0] + '. ') + m.pre[quiz.r][2]) : m.say(s));
+    if (quiz) return;
+    $('#swert').innerHTML = m.out(s).map(([l, v]) => `<div>${T(l)}<b>${T(v)}</b></div>`).join('');
+    for (const [key, , , , , n, u, f] of m.sl) $('#w-' + key).textContent = f ? f(s) : s[key].toFixed(n).replace('.', ',') + (u ? ' ' + u : '');
+    document.querySelectorAll('[data-spre]').forEach((b, i) => b.setAttribute('aria-pressed', Object.keys(SimModel.KN).every(k => ({ ...SimModel.KN, ...m.pre[i][1] })[k] === s[k])));
+    m.ta.forEach(([t, ok], i) => { const key = 'a-' + m.id + i; if (!S.c[key] && ok(s)) { S.c[key] = { v: 1, t: Date.now() }; save(); toast('Aufgabe gelöst'); } });
+    $('#sauf').innerHTML = m.ta.map(([t], i) => `<li class="${S.c['a-' + m.id + i] ? 'ok' : ''}"><span>${T(t)}</span></li>`).join('');
+  }
+  function simQuiz(an) {
+    if (!an) { sim.quiz = null; sim.s = { ...sim.m.init }; return simBau(); }
+    const n = sim.m.pre.length, alt = sim.quiz && sim.quiz.r, frei = [...Array(n).keys()].filter(i => i !== alt), r = frei[Math.floor(Math.random() * frei.length)];
+    sim.quiz = { r, opt: C.shuffle([r, ...C.shuffle([...Array(n).keys()].filter(i => i !== r)).slice(0, 3)]), ant: null }; sim.s = { ...sim.m.init, ...sim.m.pre[r][1] }; simBau();
+  }
+
+  /* ---------- Paare ---------- */
+  function paar(id) { const p = D.pa.find(p => p.id === id); auf(`<h1 style="font-size:26px" lang="de">${T(p.a)} oder ${T(p.b)}</h1><p class="merk" style="margin-top:16px">${T(p.merk)}</p><table class="gegen" lang="de"><thead><tr><th scope="col">${T(p.a)}</th><th scope="col">${T(p.b)}</th></tr></thead><tbody>${p.z.map(z => `<tr><td class="mm" colspan="2">${T(z[0])}</td></tr><tr><td>${T(z[1])}</td><td>${T(z[2])}</td></tr>`).join('')}</tbody></table><button class="kn blau breit" data-pquiz="${p.id}" style="margin-top:18px">Zuordnen üben</button><p class="quelle">Mit KI aus Lehrbuchwissen erstellt, nicht aus dem Buch und nicht fachlich gegengelesen.</p>`); }
+  let PQ = null;
+  function pquiz(id) { const l = C.shuffle(D.pa.filter(p => !id || p.id === id).flatMap(p => p.z.map(z => ({ p, z, s: Math.random() < .5 ? 1 : 2 })))).slice(0, 10); PQ = { l, i: 0, ok: 0, ant: null, id }; pq(); }
+  function pq() {
+    if (PQ.i >= PQ.l.length) return auf(`<p class="gross">${PQ.ok} von ${PQ.l.length}</p><p>richtig zugeordnet</p><div class="reihe"><button class="kn" data-pquiz="${PQ.id || ''}">Noch eine Runde</button><button class="kn blau" data-blattzu>Fertig</button></div>`);
+    const { p, z, s } = PQ.l[PQ.i], a = PQ.ant;
+    auf(`<p class="leise">${PQ.i + 1} von ${PQ.l.length}</p><p class="stamm">${T(z[0])}</p><p class="aussage" lang="de" style="margin-bottom:22px">${T(z[s])}</p><div class="wahl">${[1, 2].map(n => `<button class="kn ${a == null ? '' : n === s ? 'r' : n === a ? 'f' : ''}" data-pant="${n}" ${a != null ? 'disabled style="opacity:1"' : ''}>${T(n === 1 ? p.a : p.b)}</button>`).join('')}</div>${a != null ? `<div class="urteil ${a === s ? 'gut' : 'weg'}" role="status">${I(a === s ? 'ja' : 'nein')}<div>${a === s ? 'Stimmt.' : 'Verwechselt.'}<small>${T(s === 1 ? p.b : p.a)}: ${T(z[3 - s])}</small></div></div><button class="kn blau breit" data-pnext>Weiter</button>` : ''}`);
+  }
+
+  /* ---------- Prüfung ---------- */
+  let pc = { t: 'M', n: 20 }, E = ls.get('ex', null);
+  function vPruef() {
+    const xs = Object.values(S.x).sort((a, b) => b.t - a.t);
+    const seg = (k, l) => `<div class="seg">${l.map(([v, t]) => `<button data-pc="${k}:${v}" aria-pressed="${pc[k] == v}">${t}</button>`).join('')}</div>`;
+    app.innerHTML = `<div class="kopf"><h1>Prüfung</h1></div>${E ? `<button class="etikett" data-exweiter>Prüfung fortsetzen<small>Die Uhr läuft weiter</small></button>` : `<h2 style="margin-top:0">Themen</h2>${seg('t', [['A', 'Grundlagen'], ['B', 'Klinik'], ['M', 'Gemischt']])}<h2>Umfang</h2>${seg('n', [[10, '10 Fragen'], [20, '20 Fragen'], [60, '60 Fragen']])}
+      <button class="etikett" data-exstart>Prüfung starten<small>${pc.n} Fragen in ${pc.n * 1.5} Minuten</small></button><p class="leise" style="margin-top:14px">Wie im EDAIC Teil I: fünf Aussagen je Frage, ein Punkt je richtiger Antwort, kein Abzug. 60 Fragen in 90 Minuten entsprechen einem Prüfungsteil am Computer. Grundlagen sind die Kapitel 1 bis 3, Klinik die Kapitel 4 bis 8.</p>`}
+      ${xs.length ? '<h2>Bisherige Prüfungen</h2>' + xs.slice(0, 20).map(x => `<div class="zeile"><span><b>${{ A: 'Grundlagen', B: 'Klinik', M: 'Gemischt' }[x.k]}, ${x.n} Fragen</b><small>${new Date(x.t).toLocaleDateString('de-DE')}</small></span><span class="zahl" style="flex:none">${Math.round(100 * x.p / (x.n * 5))} %</span></div>`).join('') : ''}`;
+  }
+  let exuhr = 0;
+  function exStart() { const qs = C.shuffle(D.q.filter(q => pc.t === 'M' || (+absVon(q).k <= 3) === (pc.t === 'A'))).slice(0, pc.n).map(q => q.n); E = { k: pc.t, q: qs, a: {}, i: 0, bis: Date.now() + pc.n * 90000 }; ls.set('ex', E); exAuf(); }
+  function exAuf() { lern.hidden = false; document.body.style.overflow = 'hidden'; exSeite(); clearInterval(exuhr); exuhr = setInterval(() => { if (!E) return clearInterval(exuhr); const r = Math.ceil((E.bis - Date.now()) / 1000); if (r <= 0) return exEnde(); const z = $('#zeit'); if (z) z.textContent = mmss(r); }, 500); }
+  function exSeite() {
+    const q = D.q.find(q => q.n === E.q[E.i]); if (!q) { E = null; ls.del('ex'); return schliessen(); }
+    const off = E.q.length * 5 - Object.keys(E.a).length;
+    rahmen(`<p class="aussage" lang="de" style="font-size:22px;margin-bottom:12px">${T(q.t)}</p>${q.a.map(a => `<div class="pr"><div lang="de">${T(a.t)}</div><div class="rf"><button data-ex="${a.id}:1" aria-pressed="${E.a[a.id] === 1}" aria-label="Richtig">R</button><button data-ex="${a.id}:0" aria-pressed="${E.a[a.id] === 0}" aria-label="Falsch">F</button></div></div>`).join('')}`,
+      `<div class="reihe" style="margin:0"><button class="kn" data-exi="-1" ${E.i ? '' : 'disabled'}>Zurück</button>${E.i < E.q.length - 1 ? '<button class="kn blau" data-exi="1">Weiter</button>' : `<button class="kn blau" data-exab>Abgeben</button>`}</div>`,
+      `<div class="kopf"><button class="rund" data-expause aria-label="Prüfung verlassen">${I('zu')}</button><span>Frage ${E.i + 1} von ${E.q.length}, <span id="off">${off}</span> offen</span><span class="zeit" id="zeit" style="flex:none">${mmss(Math.max(0, Math.ceil((E.bis - Date.now()) / 1000)))}</span></div><div class="lauf"><i style="width:${100 * (E.i + 1) / E.q.length}%"></i></div>`);
+  }
+  function exEnde() {
+    clearInterval(exuhr); const qs = E.q.map(n => D.q.find(q => q.n === n)).filter(Boolean), h = heute(), kap = {}, w = []; let p = 0;
+    for (const q of qs) { const k = absVon(q).k, z = kap[k] || (kap[k] = [0, 0]); for (const a of q.a) { const v = E.a[a.id], ok = v != null && (!!v === a.r || strittig(a)); z[1]++; if (ok) { p++; z[0]++; } else w.push([a, v]); if (v != null) { const o = S.s[a.id]; if (!ok) C.grade(S, a.id, false, false); else if (!o || o.due <= h) C.grade(S, a.id, true, !!o && o.l > 1); C.count(S, dev, h, ok); } } }
+    const t = Date.now(); S.x[t + dev] = { t, k: E.k, n: qs.length, p }; E = null; ls.del('ex'); save(); syncNow();
+    rahmen(`<p class="gross">${Math.round(100 * p / (qs.length * 5))} %</p><p>${p} von ${qs.length * 5} Punkten</p><p class="leise">Die Bestehensgrenze des EDAIC wird für jede Prüfung neu festgelegt.</p><h2>Nach Kapitel</h2>${Object.entries(kap).map(([k, z]) => `<div class="balken" style="--w:${100 * z[0] / z[1]}%"><span>${T(D.kap.find(x => x.id === k).t)}</span><b>${Math.round(100 * z[0] / z[1])} %</b><i></i></div>`).join('')}
+      ${w.length ? `<h2>Falsch oder offen</h2>${w.map(([a, v]) => `<details class="klapp"><summary style="color:var(--tinte)">${T(a.t)}</summary><p class="leise">${T(a.q.t)}${v == null ? ' Nicht beantwortet.' : ''}</p>${note(a)}${wf(a.r)} ${komm(a)}</details>`).join('')}` : ''}`, '<button class="kn blau breit" data-fertig>Fertig</button>', '<div class="kopf"><span style="text-align:left;font-weight:700;color:var(--tinte)">Ergebnis</span></div>');
+  }
+
+  /* ---------- Einstellungen ---------- */
+  function einst() {
+    const c = ls.get('sync');
+    auf(`<h1>Einstellungen</h1><h2>Abgleich zwischen Geräten</h2>${c ? `<p>Verbunden mit <b>${esc(c.repo)}</b>.</p><p class="leise" id="syst" role="status">${esc(syncText)}</p><div class="reihe"><button class="kn blau" data-syncjetzt>Jetzt abgleichen</button><button class="kn" data-syncaus>Trennen</button></div>` : syncForm()}
+      <h2>Inhalte</h2><p>${D ? `${D.q.length} Fragen, ${D.st.length} Studien, ${D.pa.length} Verwechslungspaare. Stand ${esc(D.stand)}.` : ''}</p><p class="leise">Eine neue Datei ersetzt die Inhalte. Dein Lernstand bleibt.</p><button class="kn" data-datei>Datei auswählen</button>
+      <h2>Lernstand sichern</h2><p class="leise">Beim Laden wird der gesicherte Stand mit dem vorhandenen zusammengeführt.</p><div class="reihe"><button class="kn" data-export>Als Datei sichern</button><button class="kn" data-datei>Sicherung laden</button></div>
+      <p class="quelle">${D ? T(D.quelle) : ''} Schrift: Atkinson Hyperlegible Next, SIL Open Font License. Lernhilfe, kein Medizinprodukt.</p>`);
+  }
+
+  /* ---------- Markieren ---------- */
+  const mk = $('#mk'); let wahl = null;
+  document.addEventListener('selectionchange', () => {
+    const s = getSelection(); let ok = null;
+    if (s.rangeCount && !s.isCollapsed) {
+      const r = s.getRangeAt(0), el = (r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement).closest('.komm[data-a]');
+      if (el) { const v = document.createRange(); v.selectNodeContents(el); v.setEnd(r.startContainer, r.startOffset); const a = v.toString().length; let e = el.contains(r.endContainer) ? a + r.toString().length : el.textContent.length; const q = el.textContent.slice(a, e), l = q.length - q.trimStart().length, t = q.trim(); if (t.length > 1) ok = { a: el.dataset.a, s: a + l, e: a + l + t.length, q: t }; }
+    }
+    if (ok) wahl = ok; mk.hidden = !ok;
+  });
+  const neuKomm = id => document.querySelectorAll(`.komm[data-a="${id}"]`).forEach(el => { const d = document.createElement('div'); d.innerHTML = komm(D.byId[id]); el.replaceWith(d.firstChild); });
+  $('#mkb').addEventListener('pointerdown', e => e.preventDefault());
+  $('#mkb').addEventListener('click', () => {
+    if (!wahl) return; let { a, s, e } = wahl; const t = C.chem(D.byId[a].c), now = Date.now();
+    for (const h of marken(a)) if (h.s <= e && h.e >= s) { s = Math.min(s, h.s); e = Math.max(e, h.e); S.h[h.k] = { ...S.h[h.k], del: 1, t: now }; }   // überlappende zusammenfassen
+    S.h[a + ':' + now] = { a, s, e, q: t.slice(s, e), t: now }; save(); getSelection().removeAllRanges(); mk.hidden = true; neuKomm(a); toast('Markiert, liegt unter „Gemerkt“');
+  });
+
+  /* ---------- Bedienung ---------- */
+  document.addEventListener('click', async ev => {
+    const b = ev.target.closest('button,mark[data-mk]'); if (!b || b.id === 'mkb') return; const d = b.dataset, has = k => k in d;
+    if (has('mk')) { if (!getSelection().isCollapsed) return; const h = S.h[d.mk]; S.h[d.mk] = { ...h, del: 1, t: Date.now() }; save(); neuKomm(h.a); return toast('Markierung entfernt'); }
+    if (has('tab')) { tab = d.tab; render(); scrollTo(0, 0); return; }
+    if (has('stern')) { merke(d.stern); document.querySelectorAll(`[data-stern="${d.stern}"]`).forEach(x => x.setAttribute('aria-pressed', gemerkt(d.stern))); return; }
+    if (has('runde')) return runde('5-Minuten-Runde', C.plan(D, S, heute()), { min: 5 });
+    if (has('weiter')) { const bb = buchBis(); return runde(bb ? 'Weiter im Buch' : 'Der Reihe nach', D.q.filter(q => q.n > bb).flatMap(q => q.a.filter(a => !S.s[a.id])).slice(0, 100)); }
+    if (has('risk')) return runde('Sicher, aber falsch', D.q.flatMap(q => q.a).filter(a => S.s[a.id] && S.s[a.id].g === 'X'));
+    if (has('kap')) return lernSet(D.kap.find(k => k.id === d.kap).t, D.abs.filter(a => a.k === d.kap).flatMap(a => a.q));
+    if (has('abs')) { const a = D.abs.find(a => a.id === d.abs); return lernSet(a.t, a.q); }
+    if (has('sternlern')) { const ids = new Set(); for (const k in S.m) if (gemerkt(k)) { if (D.byId[k]) ids.add(k); else (D.q.find(q => q.n === +k) || { a: [] }).a.forEach(a => ids.add(a.id)); } for (const h of Object.values(S.h)) if (!h.del && D.byId[h.a]) ids.add(h.a); return runde('Gemerktes', C.shuffle([...ids].map(i => D.byId[i]))); }
+    if (has('ant')) return antwort(d.ant);
+    if (has('next')) return next();
+    if (has('zurueck')) { const a = R.q[R.i]; if (R.vor.s) S.s[a.id] = R.vor.s; else delete S.s[a.id]; S.d = JSON.parse(R.vor.d); R.q = R.vor.q; R.wdh = R.vor.w; R.log.pop(); save(); return karte(); }
+    if (has('ende')) return ende();
+    if (has('mehr')) { R.min = 0; clearInterval(uhr); R.log = []; return karte(); }
+    if (has('fertig')) return schliessen();
+    if (has('qlern')) { const q = D.q.find(q => q.n === +d.qlern); if (R || E && !lern.hidden) return toast('Beende zuerst die laufende Runde.'); zu(); return runde('Frage ' + q.n, q.a.slice()); }
+    if (has('q')) return frage(+d.q);
+    if (has('studie')) return studie(d.studie);
+    if (has('blattzu')) return zu();
+    if (has('buch')) return buch();
+    if (has('buchset')) { S.c.buch = { v: +d.buchset, t: Date.now() }; save(); zu(); return toast(+d.buchset ? 'Weiter geht es ab Frage ' + (+d.buchset + 1) : 'Eintrag gelöscht'); }
+    if (has('buchlern')) { const bb = buchBis(); zu(); return lernSet('Im Buch gelernt', D.q.filter(q => q.n <= bb)); }
+    if (has('vis')) { vis = d.vis; return render(); }
+    if (has('sf')) { sf = d.sf; return render(); }
+    if (has('sim')) return simAuf(d.sim);
+    if (has('sseg')) { sim.s[sim.m.seg[0]] = +d.sseg; return simBau(); }
+    if (has('spre')) { sim.s = { ...sim.m.init, ...sim.m.pre[+d.spre][1] }; const x = $('.chips').scrollLeft; simBau(); $('.chips').scrollLeft = x; return; }
+    if (has('snull')) { sim.s = { ...sim.m.init }; return simBau(); }
+    if (has('squiz')) return simQuiz(+d.squiz);
+    if (has('sant')) { sim.quiz.ant = +d.sant; return simBau(); }
+    if (has('paar')) return paar(d.paar);
+    if (has('pquiz')) return pquiz(d.pquiz);
+    if (has('pant')) { PQ.ant = +d.pant; if (PQ.ant === PQ.l[PQ.i].s) PQ.ok++; return pq(); }
+    if (has('pnext')) { PQ.i++; PQ.ant = null; return pq(); }
+    if (has('pc')) { const [k, v] = d.pc.split(':'); pc[k] = k === 'n' ? +v : v; return render(); }
+    if (has('exstart')) return exStart();
+    if (has('exweiter')) return E.bis < Date.now() ? (lern.hidden = false, exEnde()) : exAuf();
+    if (has('ex')) { const [i, v] = d.ex.split(':'); if (E.a[i] === +v) delete E.a[i]; else E.a[i] = +v; ls.set('ex', E); b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', E.a[i] === +x.dataset.ex.split(':')[1])); $('#off').textContent = E.q.length * 5 - Object.keys(E.a).length; return; }
+    if (has('exi')) { E.i += +d.exi; ls.set('ex', E); return exSeite(); }
+    if (has('exab')) { const o = E.q.length * 5 - Object.keys(E.a).length; if (o && !b.dataset.ja) { b.dataset.ja = 1; b.textContent = `Trotz ${o} offener abgeben`; return; } return exEnde(); }
+    if (has('expause')) { clearInterval(exuhr); return schliessen(); }
+    if (has('ein')) return einst();
+    if (has('datei')) return $('#datei').click();
+    if (has('export')) { const u = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: 'application/json' })), a = document.createElement('a'); a.href = u; a.download = 'facharzt-lernstand-' + C.dayKey(heute()) + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); return; }
+    if (has('syncan')) {
+      const repo = $('#srepo').value.trim().replace(/^https:\/\/github\.com\//, '').replace(/\/$/, ''), token = $('#stok').value.trim();
+      if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !token) return toast('Bitte Repo und Schlüssel eintragen.');
+      b.disabled = true; b.textContent = 'Verbinde …';
+      try { await Sync.GitHub({ repo, token }).list(); ls.set('sync', { repo, token }); await syncNow(true); if (blatt.hidden) render(); else einst(); } catch (e) { syncText = Sync.fehler(e); $('#syst').textContent = syncText; b.disabled = false; b.textContent = 'Verbinden'; } return;
+    }
+    if (has('syncjetzt')) { await syncNow(true); return blatt.hidden || einst(); }
+    if (has('syncaus')) { ls.del('sync'); ls.del('inhaltsha'); syncText = ''; return einst(); }
+  });
+  document.addEventListener('input', e => {
+    const t = e.target;
+    if (t.id === 'such') { such = t.value; ergebnis(); } else if (t.id === 'seite') seite();
+    else if (t.dataset.sl) { sim.s[t.dataset.sl] = +t.value; simZeig(); } else if (t.dataset.tg) { sim.s[t.dataset.tg] = t.checked ? 1 : 0; simZeig(); }
+  });
+  document.addEventListener('keydown', e => {
+    if (e.target.matches('input,textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === 'Escape') { if (!blatt.hidden) zu(); else if (R && R.z !== 'ende') ende(); return; }
+    if (R && blatt.hidden && R.z === 'frage' && '1234'.includes(e.key)) { e.preventDefault(); antwort(['1s', '0s', '1g', '0g'][e.key - 1]); }
+  });
+  $('#datei').addEventListener('change', async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return; const t = await f.text();
+    try { if (/^\s*\{/.test(t)) { const j = JSON.parse(t); if (!j.s || !j.d) throw new Error('Das ist keine Sicherung dieser App.'); S = C.merge(S, j); save(); toast('Lernstand zusammengeführt'); } else { await setInhalt(t); toast(D.q.length + ' Fragen geladen'); if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } if (!blatt.hidden) zu(); render(); } catch (x) { toast(x.message); }
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (timerSync) syncNow(); } else { syncNow(); if (lern.hidden && blatt.hidden && D) render(); } });
+  addEventListener('online', () => syncNow());
+
+  (async () => {
+    try { const t = await idb('readonly', o => o.get('txt')); if (t) D = C.parse(t); } catch (e) { toast('Inhalte nicht lesbar: ' + e.message); }
+    render(); syncNow();
+    if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
+  })();
+})();

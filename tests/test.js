@@ -1,0 +1,82 @@
+/* node tests/test.js – nur erfundene Beispieldaten, keine Buchinhalte */
+const assert = require('assert'); global.Core = require('../core.js'); const C = Core, Y = require('../sync.js'), M = require('../sims.js');
+let n = 0; const t = (name, f) => Promise.resolve().then(f).then(() => { n++; }, e => { console.error('FEHLER', name, '\n', e.message); process.exitCode = 1; });
+const TXT = `#FACHARZT 1
+Stand: 2026-01-01
+Quelle: Beispiel
+=KAPITEL 1 | Obst
+=ABSCHNITT 1.1 | Kernobst
+?1 [S. 4] Äpfel
+a+ wachsen am Baum
+  > Ja.
+  1. eins
+  2. zwei
+b- sind blau
+  > Nein.
+  ! [A!] Es gibt blaue || Atlas
+c+ x
+  > .
+d+ x
+  > .
+e- x
+  > .
+=KAPITEL 2 | Gemüse
+=ABSCHNITT 2.0 | Gemüse
+?2 [S. 9] Kohl
+a+ x
+  > .
+b+ x
+  > .
+c+ x
+  > .
+d+ x
+  > .
+e+ x
+  > .
+#STUDIE 9.1 | Titel
+n: n = 3
+zit: A (1999) B
+fazit: F
+#PAAR p | A | B
+>> Merke
+@ Apfel
+Farbe | rot | gelb`;
+const D = C.parse(TXT), H = 20000;
+(async () => {
+  await t('Einlesen', () => { assert.equal(D.q.length, 2); assert.equal(D.q[0].p, 4); assert.equal(D.byId['1a'].c, 'Ja.\n1. eins\n2. zwei'); assert.equal(D.byId['1b'].r, false); assert.deepEqual(C.notiz(D.byId['1b'].h), { st: 'A', x: true, t: 'Es gibt blaue', q: 'Atlas' }); assert.equal(D.st[0].fazit, 'F'); assert.deepEqual(D.pa[0].z, [['Farbe', 'rot', 'gelb']]); assert.throws(() => C.parse('hallo')); });
+  await t('Wiedervorlage', () => {
+    const S = C.leer(); let r = C.grade(S, 'a', true, true, { today: H }); assert.equal(r.due, H + 7);
+    r = C.grade(S, 'a', true, true, { today: H + 7 }); assert.equal(r.due, H + 23);
+    r = C.grade(S, 'a', true, true, { today: H + 8 }); assert.equal(r.due, H + 23, 'vorzeitig verschiebt nichts');
+    r = C.grade(S, 'a', false, true, { today: H + 23 }); assert.equal(r.g, 'X'); assert.equal(r.due, H + 24);
+    r = C.grade(S, 'a', true, true, { today: H + 23, rep: true }); assert.equal(r.g, 'X'); assert.ok(r.due <= H + 25);
+    r = C.grade(S, 'a', true, true, { today: H + 25 }); assert.equal(r.g, 'S');
+    r = C.grade(S, 'b', true, false, { today: H }); assert.equal(r.due, H + 2);
+    for (let i = 0; i < 20; i++) r = C.grade(S, 'c', true, true, { today: H + i * 400 }); assert.equal(r.l, C.IV.length - 1);
+  });
+  await t('Serie mit freiem Tag', () => { const S = C.leer(); for (const d of [0, 1, 3, 4, 7]) C.count(S, 'g', H - d, true, true); assert.equal(C.streak(S, H), 4); assert.equal(C.streak(S, H + 1), 4); assert.equal(C.streak(S, H + 3), 0); });
+  await t('Zusammenführen', () => {
+    const A = C.leer(), B = C.leer(); C.grade(A, '1a', true, true, { now: 1e12, today: H }); C.grade(B, '1a', false, true, { now: 2e12, today: H }); C.grade(B, '1b', true, true, { now: 1e12, today: H }); C.count(A, 'x', H, true); C.count(B, 'y', H, false); A.h.k = { t: 1, q: 'z' }; B.h.k = { t: 2, q: 'z', del: 1 };
+    const m = C.merge(A, B); assert.equal(m.s['1a'].g, 'X'); assert.ok(m.s['1b']); assert.equal(Object.keys(m.d[C.dayKey(H)]).length, 2); assert.equal(m.h.k.del, 1);
+    assert.equal(C.stable(m), C.stable(C.merge(B, A))); assert.equal(C.stable(m), C.stable(C.merge(m, A)));
+  });
+  await t('Rundenplan', () => { const S = C.leer(); assert.equal(C.plan(D, S, H).length, 10); C.grade(S, '2a', false, true, { today: H - 1 }); C.grade(S, '2b', false, false, { today: H - 5 }); assert.deepEqual(C.plan(D, S, H).slice(0, 2).map(a => a.id), ['2a', '2b']); S.c.buch = { v: 1, t: 1 }; assert.ok(!C.plan(D, S, H).some(a => a.q.n === 1)); assert.equal(C.plan(D, S, H, { qs: [D.q[0]] }).length, 5); });
+  await t('Text', () => { assert.equal(C.chem('paCO2, HCO3, O2-Gabe, α2, H2-Blocker, O25'), 'paCO₂, HCO₃, O₂-Gabe, α₂, H2-Blocker, O25'); const s = 'CO2 H2CO3 N2O β1'; assert.equal(C.chem(s).length, s.length); });
+  await t('Abgleich zweier Geräte mit Konflikt', async () => {
+    const f = {}; let k = 0, w = 0; const ad = stoer => ({ list: async () => Object.fromEntries(Object.entries(f).map(([n, x]) => [n, x.sha])), read: async n => f[n].t, write: async (n, t2, sha) => { if (stoer) { stoer(); stoer = null; } if ((f[n] || {}).sha !== sha) { const e = new Error(); e.status = 409; throw e; } w++; f[n] = { t: t2, sha: 's' + ++k }; } });
+    f[Y.INHALT] = { t: TXT, sha: 'i1' };
+    const G = () => { const g = { S: C.leer(), i: null }; g.o = { get: () => g.S, set: z => g.S = z, inhaltSha: () => g.i, setInhalt: async (x, s) => { C.parse(x); g.i = s; } }; return g; };
+    const a = G(), b = G(); C.grade(a.S, '1a', true, true, { now: 5 }); assert.equal((await Y.abgleich(ad(), a.o)).neu, true); C.grade(b.S, '2a', true, true, { now: 6 });
+    const c = C.leer(); C.grade(c, '1c', true, true, { now: 7 });
+    await Y.abgleich(ad(() => { f[Y.STAND] = { t: JSON.stringify(C.merge(JSON.parse(f[Y.STAND].t), c)), sha: 's' + ++k }; }), b.o);
+    await Y.abgleich(ad(), a.o); assert.deepEqual(Object.keys(a.S.s).sort(), ['1a', '1c', '2a']); assert.equal(C.stable(a.S), C.stable(b.S)); const v = w; assert.equal((await Y.abgleich(ad(), a.o)).neu, false); assert.equal(w, v, 'ohne Änderung kein Schreiben');
+  });
+  await t('Modelle', () => {
+    const o = M.SIMS[0].init, near = (x, y, d) => assert.ok(Math.abs(x - y) <= d, x + ' statt ' + y);
+    near(M.o2.p50(o), 26.9, .1); near(M.o2.sat(M.o2.p50(o)), 50, .5); near(M.o2.sat(40), 75, 1); near(M.o2.sat(60), 90, 1.5); assert.ok(M.o2.p50({ ...o, ph: 7.2 }) > 27 && M.o2.p50({ ...o, T: 30 }) < 26 && M.o2.p50({ ...o, co2: 60 }) > 27);
+    near(M.sb.ph({ c: 40, b: 24 }), 7.4, .01); near(M.mac.at(40, 0), 1.8, .001); near(M.mac.at(80, 0), 1.4, .02); near(M.ka.pa(M.KN), 37, 1);
+    for (let x = 0; x < 100; x++) { const p = M.tof.tw({ x, b: 0 }), q = M.tof.tw({ x: x + 1, b: 0 }); for (let i = 0; i < 4; i++) { assert.ok(q[i] >= p[i] - 1e-9); if (i) assert.ok(p[i] <= p[i - 1] + 1e-9); } }
+    for (const s of M.SIMS) assert.ok(!/NaN|undefined/.test(s.draw(s.init) + s.say(s.init) + s.out(s.init)), s.id);
+  });
+  console.log(n + ' Tests bestanden');
+})();

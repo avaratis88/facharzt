@@ -1,0 +1,34 @@
+# Facharzt-Lern-App
+
+Lern-App für Richtig/Falsch-Fragen zur Facharzt- und EDAIC-Prüfung. Läuft im Browser und offline vom Home-Bildschirm, ohne Build und ohne fremde Bibliotheken.
+
+**Dieses Repo enthält nur das Gerüst.** Fragen, Kommentare und Lernstand gehören nicht hierher. Die App ist beim ersten Öffnen leer.
+
+## Funktionen
+
+- 5-Minuten-Runde mit Wiedervorlage je Aussage, Antwort „sicher“ oder „geraten“
+- Lernen nach Kapiteln oder ab einer Buchseite
+- Aussagen, Fragen und Textstellen merken und markieren
+- Simulatoren: O₂-Bindungskurve, Säure-Basen-Haushalt, Frank-Starling, Kapnografie, Train of four, MAC und Alter, Hirndurchblutung
+- Verwechslungspaare und Prüfungsmodus mit Zeitlimit
+
+Die Simulatoren sind mit KI erstellte, vereinfachte Lernmodelle. Sie sind nicht für Entscheidungen am Patienten gedacht.
+
+## Einrichten
+
+1. Seite öffnen und zum Home-Bildschirm hinzufügen. Danach nur noch über das Symbol öffnen, weil das iPhone den Speicher trennt.
+2. Inhalte laden: entweder die Datei `facharzt-inhalte.txt` auswählen oder ein privates Daten-Repo verbinden.
+
+## Abgleich zwischen Geräten
+
+Ein eigenes **privates** Repo hält `facharzt-inhalte.txt` und `stand.json`. Der Zugangsschlüssel ist ein „Fine-grained personal access token“, nur für dieses eine Repo und nur mit „Contents: Read and write“. Er bleibt auf dem Gerät und geht nur an api.github.com. Ohne Netz lernst du weiter, der Abgleich folgt beim nächsten Öffnen.
+
+## Format der Inhaltsdatei
+
+Der Parser steht in `core.js`, ein erfundenes Beispiel in `tests/test.js`. Notizen zu einer Aussage stehen als `! [A] Text || Quelle` darunter. `[A!]` bedeutet: Die Lösung der Vorlage ist vermutlich falsch, eine abweichende Antwort zählt nicht als Fehler.
+
+## Entwicklung
+
+`node tests/test.js`. Bei Änderungen an App-Dateien die Cache-Version in `sw.js` erhöhen.
+
+Schrift: Atkinson Hyperlegible Next, SIL Open Font License (`fonts/OFL.txt`).

@@ -1,0 +1,6 @@
+*.txt
+!fonts/OFL.txt
+stand*.json
+facharzt-lernstand*.json
+node_modules/
+.DS_Store
