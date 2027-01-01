@@ -441,7 +441,7 @@
           box('pad', 40, 286, 72, 'PAD') + box('pcwp', 132, 286, 72, 'PCWP') + box('lap', 224, 286, 72, 'LAP') + box('lvedp', 318, 286, 76, 'LVEDP', 'z') +
           ['g1', 'g2', 'g3'].map((k, i) => txt(k, 86 + i * 92, 291, '=', 'middle', 'gr2')).join('') + ['g1', 'g2', 'g3'].map((k, i) => linie(k, `M${86 + i * 92} 302V${[322, 390, 322][i]}`, '')).join('') +
           box('g1', 82, 350, 156, ['Pulmonale Hypertonie,', 'COPD: PAD > PCWP'], 'k') + box('g2', 98, 414, 188, ['PEEP, außerhalb Zone 3:', 'PCWP zu hoch'], 'k') +
-          box('g3', 254, 350, 116, ['Mitralvitien:', 'PCWP zu hoch'], 'k') + arr('g4', [[336, 302], [336, 390]], { d: true }) + box('g4', 276, 422, 152, ['Aorteninsuffizienz,', 'steifer LV:', 'PCWP zu niedrig'], 'k') +
+          box('g3', 250, 350, 124, ['Mitralvitien:', 'PCWP über LVEDP'], 'k') + arr('g4', [[336, 302], [336, 390]], { d: true }) + box('g4', 276, 422, 152, ['Aorteninsuffizienz,', 'steifer LV:', 'PCWP zu niedrig'], 'k') +
           '<text class="ft" x="8" y="482">Rot: hier gilt das Gleichheitszeichen nicht mehr</text>'; },
       s: {
         ra: ['Rechter Vorhof', 'Mitteldruck etwa 0 bis 10 mmHg. Kurve wie beim ZVD.'],

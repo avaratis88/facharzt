@@ -12,6 +12,7 @@ Lern-App für Richtig/Falsch-Fragen zur Facharzt- und EDAIC-Prüfung. Läuft im 
 - Aussagen, Fragen und Textstellen merken und markieren
 - Simulatoren: O₂-Bindungskurve, Säure-Basen-Haushalt, Frank-Starling, Kapnografie, Train of four, MAC und Alter, Hirndurchblutung, Klappenfehler, Anflutung volatiler Anästhetika, arterielle Druckmessung, laminare und turbulente Strömung
 - Schaubilder zu Stoffwechselwegen, Kaskaden und Regelkreisen, einzelne Schritte antippbar; die Zuordnung zu den Fragen steht in der Inhaltsdatei (`#BILDER`)
+- Abkürzungen wie FRC, PCWP oder MAC sind im Text gepunktet unterstrichen: antippen oder mit der Maus darauffahren zeigt die Bedeutung (`abk.js`, eigene Kurzerklärungen)
 - Verwechslungspaare und Prüfungsmodus mit Zeitlimit
 
 Die Simulatoren und Schaubilder sind mit KI erstellte, vereinfachte Lernmodelle. Sie sind nicht für Entscheidungen am Patienten gedacht.

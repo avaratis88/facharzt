@@ -397,6 +397,20 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (timerSync) syncNow(); } else { syncNow(); if (lern.hidden && blatt.hidden && D) render(); } });
   addEventListener('online', () => syncNow());
 
+  /* ---------- Abkürzungen erklären ---------- */
+  let abkLaeuft = false;
+  const abkAn = ns => { if (!self.Abk || abkLaeuft) return; abkLaeuft = true; try { ns.forEach(n => Abk.markiere(n)); } finally { abkLaeuft = false; } };
+  if (self.Abk) {
+    new MutationObserver(ms => {
+      if (abkLaeuft) return; const ns = [];
+      for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) ns.push(n);
+      if (ns.length) abkAn(ns);
+    }).observe(document.body, { childList: true, subtree: true });
+    abkAn([document.body]);
+    document.addEventListener('click', ev => { const a = ev.target.closest('abbr.ab'); if (!a) return; ev.stopPropagation(); ev.preventDefault(); toast(a.dataset.ab + ': ' + Abk.text(a.dataset.ab)); }, true);
+    document.addEventListener('keydown', ev => { const a = ev.target.closest && ev.target.closest('abbr.ab'); if (a && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); toast(a.dataset.ab + ': ' + Abk.text(a.dataset.ab)); } });
+  }
+
   (async () => {
     try { const t = await idb('readonly', o => o.get('txt')); if (t) D = C.parse(t); } catch (e) { toast('Inhalte nicht lesbar: ' + e.message); }
     render(); syncNow();
