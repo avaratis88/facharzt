@@ -399,7 +399,7 @@
 
   /* ---------- Abkürzungen erklären ---------- */
   let abkLaeuft = false;
-  const abkAn = ns => { if (!self.Abk || abkLaeuft) return; abkLaeuft = true; try { ns.forEach(n => Abk.markiere(n)); } finally { abkLaeuft = false; } };
+  const abkAn = ns => { if (!self.Abk || abkLaeuft) return; abkLaeuft = true; try { ns.forEach(n => { Abk.markiere(n); Abk.einheiten(n); }); } finally { abkLaeuft = false; } };
   if (self.Abk) {
     new MutationObserver(ms => {
       if (abkLaeuft) return; const ns = [];

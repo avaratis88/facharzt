@@ -127,19 +127,22 @@
   const RE = new RegExp('(?<![\\wÄÖÜäöüß/])(' + K.map(esc).join('|') + ')(?![\\wÄÖÜäöüß/])', 'g');
   const NEIN = 'ABBR,A,SCRIPT,STYLE,BUTTON,SUMMARY,INPUT,TEXTAREA,CODE'.split(',');
 
+  /* Textknoten, die bearbeitet werden dürfen: nicht in SVG, Knöpfen, Links oder schon Ergänztem */
+  const pruef = wurzel => ({
+    acceptNode(n) {
+      if (!n.nodeValue || n.nodeValue.length < 2) return NodeFilter.FILTER_REJECT;
+      for (let p = n.parentElement; p && p !== wurzel.parentElement; p = p.parentElement) {
+        if (p.namespaceURI && p.namespaceURI.indexOf('svg') > -1) return NodeFilter.FILTER_REJECT;
+        if (NEIN.indexOf(p.tagName) > -1 || p.classList.contains('keinabk') || p.classList.contains('ae')) return NodeFilter.FILTER_REJECT;
+      }
+      return NodeFilter.FILTER_ACCEPT;
+    }
+  });
+
   /* Wandelt Textstellen im Baum in <abbr> um. Läuft nur über Textknoten, nie über Markup. */
   function markiere(wurzel) {
     if (!wurzel || !wurzel.querySelectorAll) return;
-    const w = document.createTreeWalker(wurzel, NodeFilter.SHOW_TEXT, {
-      acceptNode(n) {
-        if (!n.nodeValue || n.nodeValue.length < 2) return NodeFilter.FILTER_REJECT;
-        for (let p = n.parentElement; p && p !== wurzel.parentElement; p = p.parentElement) {
-          if (p.namespaceURI && p.namespaceURI.indexOf('svg') > -1) return NodeFilter.FILTER_REJECT;
-          if (NEIN.indexOf(p.tagName) > -1 || p.classList.contains('keinabk')) return NodeFilter.FILTER_REJECT;
-        }
-        return NodeFilter.FILTER_ACCEPT;
-      }
-    });
+    const w = document.createTreeWalker(wurzel, NodeFilter.SHOW_TEXT, pruef(wurzel));
     const tun = []; let n;
     while ((n = w.nextNode())) { RE.lastIndex = 0; if (RE.test(n.nodeValue)) tun.push(n); }
     for (const t of tun) {
@@ -154,5 +157,53 @@
       t.parentNode.replaceChild(frag, t);
     }
   }
-  root.Abk = { A, markiere, text: k => A[k] };
+  /* ---------- Alternativeinheiten ----------
+     Der Buchtext bleibt stehen, die gebräuchliche zweite Einheit kommt klein dahinter.
+     Umrechnung nur dort, wo sie klinisch üblich ist; erkannt wird der Zusammenhang
+     an den Wörtern davor (Hb, Glukose, Partialdruck und so weiter). */
+  const ZAHL = '\\d{1,4}(?:,\\d{1,2})?';
+  const U = [
+    { e: 'g/dl', zu: 'mmol/l', f: x => x / 1.6114, k: 1, wo: /(h(ä|ae)moglobin|\bhb\b|hkt|erythrozyt)/i },
+    { e: 'mmol/l', zu: 'g/dl', f: x => x * 1.6114, k: 1, wo: /(h(ä|ae)moglobin|\bhb\b)/i },
+    { e: 'mg/dl', zu: 'mmol/l', f: x => x / 18.02, k: 1, wo: /(glukose|glucose|blutzucker|\bbz\b|zucker)/i },
+    { e: 'mmol/l', zu: 'mg/dl', f: x => x * 18.02, k: 0, wo: /(glukose|glucose|blutzucker|\bbz\b)/i },
+    { e: 'mg/dl', zu: 'µmol/l', f: x => x * 88.4, k: 0, wo: /kreatinin/i },
+    { e: 'mmHg', zu: 'kPa', f: x => x * 0.13332, k: 1, wo: /(p[aevx]?o[2₂]|p[aevx]?co[2₂]|partialdruck|dampfdruck|s(ä|ae)ttigungsdruck|horowitz|atmosph(ä|ae)rendruck|umgebungsdruck|luftdruck|alveolargas|blutgas)/i },
+    { e: 'cmH₂O', zu: 'mmHg', f: x => x * 0.73556, k: 0 },
+    { e: 'kPa', zu: 'mmHg', f: x => x / 0.13332, k: 0 }
+  ];
+  const zahl = (x, k) => x.toFixed(Math.abs(x) >= 100 ? 0 : k).replace('.', ',');
+  const RU = new RegExp('(?<![A-Za-zÄÖÜäöüß\\d,])(' + ZAHL + ')(\\s*(?:bis|–|-)\\s*(' + ZAHL + '))?\\s*(' + U.map(u => u.e.replace(/[/()]/g, '\\$&')).join('|') + ')(?![\\wÄÖÜäöüß])', 'g');
+
+  /* Liefert den Zusatz für eine Fundstelle oder '' */
+  function um(vor, a, b, einheit, nach) {
+    const u = U.find(u => u.e === einheit && (!u.wo || u.wo.test(vor))); if (!u) return '';
+    if ((nach || '').indexOf(u.zu) > -1 || vor.indexOf(u.zu) > -1) return '';   // steht schon da
+    if (/^\s*(je|pro|\/)/.test(nach || '')) return '';                              // Rate, kein Messwert
+    const z = s => zahl(u.f(parseFloat(s.replace(',', '.'))), u.k);
+    if (!isFinite(parseFloat(a.replace(',', '.')))) return '';
+    return ' (≈ ' + z(a) + (b ? ' bis ' + z(b) : '') + ' ' + u.zu + ')';
+  }
+
+  function einheiten(wurzel) {
+    if (!wurzel || !wurzel.querySelectorAll) return;
+    const w = document.createTreeWalker(wurzel, NodeFilter.SHOW_TEXT, pruef(wurzel));
+    const tun = []; let n;
+    while ((n = w.nextNode())) { RU.lastIndex = 0; if (RU.test(n.nodeValue)) tun.push(n); }
+    for (const t of tun) {
+      const v = t.nodeValue, frag = document.createDocumentFragment(); let i = 0, m, wasneu = false; RU.lastIndex = 0;
+      while ((m = RU.exec(v))) {
+        const zus = um(v.slice(Math.max(0, m.index - 70), m.index), m[1], m[3], m[4], v.substr(m.index + m[0].length, 60));
+        if (!zus) continue;
+        frag.appendChild(document.createTextNode(v.slice(i, m.index + m[0].length)));
+        const s = document.createElement('span'); s.className = 'ae'; s.textContent = zus;
+        frag.appendChild(s); i = m.index + m[0].length; wasneu = true;
+      }
+      if (!wasneu) continue;
+      if (i < v.length) frag.appendChild(document.createTextNode(v.slice(i)));
+      t.parentNode.replaceChild(frag, t);
+    }
+  }
+
+  root.Abk = { A, markiere, einheiten, text: k => A[k], um };
 })(self);

@@ -233,3 +233,4 @@ a{color:var(--blau)}
 
 /* Abkürzungen mit Erklärung */
 abbr.ab{text-decoration:none;border-bottom:1px dotted var(--grau);cursor:help}
+.ae{color:var(--grau);font-size:.88em;white-space:nowrap}
