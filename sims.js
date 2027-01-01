@@ -4,12 +4,12 @@
   const de = (x, n = 0) => x.toFixed(n).replace('.', ',').replace('-', '−');
   const cl = (x, a, b) => Math.max(a, Math.min(b, x));
   /* Zeichenfläche 360 × 250 */
-  function plot({ x, y, xl, yl, xt, yt, h = 250, l = 44, r = 14, t = 26, b = 46 }) {
+  function plot({ x, y, xl, yl, xt, yt, h = 250, l = 56, r = 14, t = 16, b = 46 }) {
     const W = 360, X = v => l + (v - x[0]) / (x[1] - x[0]) * (W - l - r), Y = v => h - b - (v - y[0]) / (y[1] - y[0]) * (h - t - b);
     let s = '';
     for (const v of yt) s += `<line class="gr" x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}"/><text class="tk" x="${l - 7}" y="${Y(v) + 4.5}" text-anchor="end">${de(v)}</text>`;
     for (const v of xt) s += `<line class="gr" x1="${X(v)}" x2="${X(v)}" y1="${t}" y2="${h - b}"/><text class="tk" x="${X(v)}" y="${h - b + 17}" text-anchor="middle">${de(v, v % 1 ? 1 : 0)}</text>`;
-    s += `<text class="ax" x="${(l + W - r) / 2}" y="${h - 7}" text-anchor="middle">${xl}</text><text class="ax" x="2" y="14">${yl}</text>`;
+    s += `<text class="ax" x="${(l + W - r) / 2}" y="${h - 7}" text-anchor="middle">${xl}</text><text class="ax" transform="rotate(-90 13 ${(t + h - b) / 2})" x="13" y="${(t + h - b) / 2}" text-anchor="middle">${yl}</text>`;
     const line = (f, c, n = 120, a = x[0], e = x[1]) => { let d = ''; for (let i = 0; i <= n; i++) { const u = a + (e - a) * i / n, v = f(u); if (!isFinite(v)) continue; d += (d ? 'L' : 'M') + X(u).toFixed(1) + ' ' + Y(cl(v, y[0], y[1])).toFixed(1); } return `<path class="${c}" d="${d}"/>`; };
     const dot = (u, v, c = 'pt') => `<circle class="${c}" cx="${X(cl(u, ...x))}" cy="${Y(cl(v, ...y))}" r="6.5"/>`;
     const txt = (u, v, s, c = 'lb', a = 'start', dx = 0, dy = 0) => `<text class="${c}" x="${X(u) + dx}" y="${Y(v) + dy}" text-anchor="${a}">${s}</text>`;

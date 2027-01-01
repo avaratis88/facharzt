@@ -434,7 +434,7 @@
       svg: () => { const Y = p => 196 - p * 5, kv = (k, a, b, fn) => { let d = ''; for (let x = a; x <= b; x += 1) d += `${d ? 'L' : 'M'}${x} ${Y(fn((x - a) / 38 % 1)).toFixed(1)}`; return linie(k, d, 'kv'); }, G = (u, m, s) => Math.exp(-(((u - m) / s) ** 2));
         const rv = u => u < .06 ? 5 + 16 * u / .06 : u < .42 ? 21 + 4 * Math.sin(Math.PI * (u - .06) / .36) : u < .52 ? 21 - 20 * (u - .42) / .1 : 1 + 4 * (u - .52) / .48, pa = u => u < .06 ? 10 + 11 * u / .06 : u < .42 ? 21 + 4 * Math.sin(Math.PI * (u - .06) / .36) : u < .47 ? 21 - 5 * (u - .42) / .05 : u < .53 ? 16 + 1.6 * Math.sin(Math.PI * (u - .47) / .06) : 16 - 6 * (u - .53) / .47;
         const vor = m => u => m - 1 + 2.5 * G(u, .15, .09) + 3 * G(u, .62, .13);
-        return [0, 10, 20, 30].map(p => `<path class="gr" d="M30 ${Y(p)}H356"/><text class="ft" x="24" y="${Y(p) + 4}" text-anchor="end">${p}</text>`).join('') + '<text class="ft" x="4" y="28">mmHg</text>' +
+        return [0, 10, 20, 30].map(p => `<path class="gr" d="M30 ${Y(p)}H356"/><text class="ft" x="24" y="${Y(p) + 4}" text-anchor="end">${p}</text>`).join('') + '<text class="ft" transform="rotate(-90 10 121)" x="10" y="121" text-anchor="middle">mmHg</text>' +
           kv('ra', 34, 106, vor(4)) + kv('rv', 116, 190, rv) + kv('pa', 200, 274, pa) + kv('pcwp', 284, 354, vor(8)) +
           txt('ra', 70, 218, 'RA', 'middle') + txt('rv', 153, 218, 'RV', 'middle') + txt('pa', 237, 218, 'PA', 'middle') + txt('pcwp', 319, 218, 'PCWP', 'middle') +
           '<text class="ft" x="8" y="256">Annahme: am Ende der Diastole alle Drücke gleich</text>' +
@@ -639,7 +639,7 @@
       q: 'Lage und Nerven: Wikipedia Peripheral chemoreceptors. Anteil an der CO₂-Antwort: Binks, Pulmonary Physiology 2022 (siehe Notiz zu Frage 50) und Duffin, J Appl Physiol 2010 (PMC2853205), laut PubMed.' },
     { id: 'koronar', t: 'Koronarperfusion und O₂-Bedarf', sub: 'Angebot in der Diastole, Bedarf in der Systole', h: 470, start: 'druck',
       svg: () => { const Y = 150, p = (k, d, c) => linie(k, d, c);
-        return '<text class="ft" x="8" y="22">Druck</text>' +
+        return '<text class="ft" transform="rotate(-90 12 95)" x="12" y="95" text-anchor="middle">Druck</text>' +
           p('ao', 'M30 96L46 92Q58 60 76 58Q96 60 110 72L120 84Q126 74 134 80Q150 86 200 90Q270 94 340 98', 'kv') + txt('ao', 350, 84, 'Aorta', 'end') +
           p('lv', 'M30 142L46 62Q54 50 68 54Q92 60 106 70L118 136Q122 146 140 146Q240 148 340 142', 'kv2') + txt('lv', 240, 132, 'LV', 'middle') +
           `<path class="feld0" d="M120 30V160M30 160H340"/><text class="ft" x="74" y="178" text-anchor="middle">Systole</text><text class="ft" x="230" y="178" text-anchor="middle">Diastole</text>` +
@@ -722,7 +722,7 @@
       q: 'Mechanismus, pKa, Lipidlöslichkeit und Proteinbindung: NIH StatPearls Lidocaine (NBK539881) und das Buch. Benzocain, Bikarbonat und use dependence: Fachwissen.' },
     { id: 'pulsox', t: 'Pulsoximetrie', sub: 'Zwei Wellenlängen, isosbestischer Punkt und Fehlerquellen', h: 470, start: 'iso',
       svg: () => { const X = w => 30 + (w - 600) / 400 * 320, Y = a => 200 - a * 150;
-        return [600, 700, 800, 900, 1000].map(w => `<path class="gr" d="M${X(w)} 30V206"/><text class="ft" x="${X(w)}" y="224" text-anchor="${w === 1000 ? 'end' : 'middle'}">${w}</text>`).join('') + '<text class="ft" x="8" y="244">Wellenlänge in nm</text><text class="ft" x="8" y="24">Absorption</text>' +
+        return [600, 700, 800, 900, 1000].map(w => `<path class="gr" d="M${X(w)} 30V206"/><text class="ft" x="${X(w)}" y="224" text-anchor="${w === 1000 ? 'end' : 'middle'}">${w}</text>`).join('') + '<text class="ft" x="190" y="244" text-anchor="middle">Wellenlänge in nm</text><text class="ft" transform="rotate(-90 14 118)" x="14" y="118" text-anchor="middle">Absorption</text>' +
           linie('hb', `M${X(600)} ${Y(.86)}C${X(660)} ${Y(.78)} ${X(700)} ${Y(.5)} ${X(760)} ${Y(.42)}C${X(800)} ${Y(.38)} ${X(860)} ${Y(.26)} ${X(1000)} ${Y(.2)}`, 'kv3') + txt('hb', X(614), Y(.78), 'Hb (desoxy)') +
           linie('hbo', `M${X(600)} ${Y(.16)}C${X(680)} ${Y(.18)} ${X(740)} ${Y(.26)} ${X(805)} ${Y(.37)}C${X(860)} ${Y(.48)} ${X(920)} ${Y(.6)} ${X(1000)} ${Y(.64)}`, 'kv') + txt('hbo', X(610), Y(.08), 'HbO₂') +
           linie('rot', `M${X(660)} 206V${Y(.9)}`, 'ro2') + txt('rot', X(660) - 6, Y(1.01), '660', 'end') +
