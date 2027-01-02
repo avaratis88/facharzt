@@ -10,8 +10,8 @@
   function parse(txt) {
     const L = String(txt).replace(/^\uFEFF/, '').split(/\r?\n/);
     if (!/^#FACHARZT/.test(L[0] || '')) throw new Error('Das ist keine Inhaltsdatei der Facharzt-App. Die erste Zeile muss mit #FACHARZT beginnen.');
-    const D = { stand: '', quelle: '', kap: [], abs: [], q: [], st: [], pa: [], byId: {}, bi: {} };
-    let q = null, a = null, last = null, st = null, pa = null, bi = false, m;
+    const D = { stand: '', quelle: '', kap: [], abs: [], q: [], st: [], pa: [], byId: {}, bi: {}, sw: {} };
+    let q = null, a = null, last = null, st = null, pa = null, bi = false, sw = false, m;
     for (let i = 1; i < L.length; i++) {
       const l = L[i];
       if (!l.trim()) continue;
@@ -21,9 +21,11 @@
       if ((m = l.match(/^=ABSCHNITT\s+(\S+)\s*\|\s*(.*)/))) { D.abs.push({ id: m[1], t: m[2], k: m[1].split('.')[0], q: [] }); q = a = null; continue; }
       if ((m = l.match(/^#STUDIE\s+(\S+)\s*\|\s*(.*)/))) { st = { id: m[1], t: m[2], n: '', zit: '', txt: '', fazit: '' }; D.st.push(st); q = a = pa = null; continue; }
       if ((m = l.match(/^#PAAR\s+(\S+)\s*\|\s*(.*?)\s*\|\s*(.*)/))) { pa = { id: m[1], a: m[2], b: m[3], merk: '', re: '', z: [] }; D.pa.push(pa); q = a = st = null; continue; }
-      if (/^#BILDER/.test(l)) { bi = true; q = a = st = pa = last = null; continue; }                       // feste Zuordnung: „10a pyruvat anaerob,laktat“ oder „10 pyruvat“ für die ganze Frage
+      if (/^#WORT/.test(l)) { sw = true; bi = false; q = a = st = pa = last = null; continue; }            // Erklärungen zu gemerkten Stichwörtern: „Wort | Text || Quelle“
+      if (sw && (m = l.match(/^([^|#][^|]*)\|\s*(.*)$/))) { const w = m[1].trim(); D.sw[norm(w)] = { w, t: m[2].trim() }; last = [D.sw[norm(w)], 't']; continue; }
+      if (/^#BILDER/.test(l)) { bi = true; sw = false; q = a = st = pa = last = null; continue; }                       // feste Zuordnung: „10a pyruvat anaerob,laktat“ oder „10 pyruvat“ für die ganze Frage
       if (bi && (m = l.match(/^(\d+[a-e]?)\s+(\S+)(?:\s+(\S+))?\s*$/))) { D.bi[m[1]] = { b: m[2], k: m[3] ? m[3].split(',') : [] }; continue; }
-      if (/^#/.test(l)) { bi = false; q = a = st = pa = null; continue; }
+      if (/^#/.test(l)) { bi = sw = false; q = a = st = pa = null; continue; }
       if ((m = l.match(/^\?(\d+)\s+(?:\[S\. (\d+)\]\s+)?(.*)/))) {
         q = { n: +m[1], p: +m[2] || 0, t: m[3], a: [], s: D.abs.length - 1 }; a = null; st = pa = null; last = [q, 't'];
         D.q.push(q); if (D.abs.length) D.abs[D.abs.length - 1].q.push(q); continue;

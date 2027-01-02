@@ -109,6 +109,9 @@ label.f .feld{margin-top:5px;font-weight:400}
 .urteil small{display:block;font-weight:450;font-size:16px}
 .urteil.gut{background:var(--gut-w);color:var(--gut)}.urteil.weg{background:var(--weg-w);color:var(--weg)}
 .urteil small{color:var(--tinte)}
+h2.offen{color:var(--blau)}
+.zeile.offen{border-left:3px solid var(--blau);padding-left:11px}
+.zeile.offen .i{width:18px;height:18px;vertical-align:-3px;color:var(--blau)}
 .komm{white-space:pre-line;font-size:18px;line-height:1.55;overflow-wrap:break-word;-webkit-user-select:text;user-select:text}
 .tief .komm,.hinw .komm{font-size:inherit;line-height:inherit;display:inline}
 .komm mark{background:var(--marker);color:inherit;border-radius:3px;padding:1px 0;cursor:pointer}

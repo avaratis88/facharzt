@@ -27,7 +27,7 @@
   const I = (n, c = '') => `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${{
     heute: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 2.8v4M16 2.8v4M8.5 15l2.4 2.4 4.6-4.6"/>', karte: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>',
     visuell: '<path d="M3.5 3.5v17h17"/><path d="M6.5 17c5 0 4-10.500 8-10.500h6"/>', stern: '<path d="M6.500 3.500h11v17l-5.500-4.200-5.500 4.200z"/>', pruef: '<circle cx="12" cy="13.500" r="7.500"/><path d="M12 9.500v4l2.600 1.800M9.500 2.800h5"/>',
-    zu: '<path d="M6 6l12 12M18 6L6 18"/>', rad: '<path d="M4 7h9M17.500 7H20M4 17h2.500M11 17h9"/><circle cx="15" cy="7" r="2.300"/><circle cx="8.700" cy="17" r="2.300"/>', ja: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', nein: '<path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/>', pf: '<path d="M9 5.500l6.500 6.500L9 18.500"/>'
+    zu: '<path d="M6 6l12 12M18 6L6 18"/>', rad: '<path d="M4 7h9M17.500 7H20M4 17h2.500M11 17h9"/><circle cx="15" cy="7" r="2.300"/><circle cx="8.700" cy="17" r="2.300"/>', ja: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', nein: '<path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/>', pf: '<path d="M9 5.500l6.500 6.500L9 18.500"/>', frag: '<circle cx="12" cy="12" r="8.800"/><path d="M9.400 9.400a2.700 2.700 0 1 1 3.300 2.800v1.600"/><circle cx="12.100" cy="16.800" r="0.300"/>'
   }[n]}</svg>`;
 
   /* ---------- Speicher ---------- */
@@ -71,6 +71,8 @@
   function komm(a) { return `<div class="komm" data-a="${a.id}" data-f="c">${markHtml(a.id, 'c', a.c)}</div>`; }
   const quellen = q => (/https:/.test(q) ? 'Quelle: ' : '') + q.split(/;\s+/).map(s => { const m = s.match(/^(.*?),?\s*(https:\/\/\S+)$/); return m ? `<a target="_blank" rel="noopener" href="${esc(m[2])}">${T(m[1] || m[2])}</a>` : T(s); }).join('; ');
   const note = a => { const n = C.notiz(a.h); return n ? `<div class="hinw"><b>${n.alt ? 'Buchlösung heute überholt' : n.x ? 'Buchlösung vermutlich falsch' : 'Notiz zum Buchtext'}</b><span class="komm" data-a="${a.id}" data-f="n">${markHtml(a.id, 'n', n.t)}</span>${n.alt ? ' In der Prüfung kann noch die Antwort aus dem Buch erwartet werden.' : ''}${n.q ? `<small>${quellen(n.q)}</small>` : ''}${n.st ? `<small>${{ A: 'An Quelle geprüft', B: 'Fachwissen, nicht an Quelle geprüft', C: 'Vermutung' }[n.st] || 'Belegstufe ' + n.st}</small>` : ''}</div>` : ''; };
+  const wortBlock = a => wliste().filter(([, x]) => x.a === a.id && D.sw[C.norm(x.q)]).map(([, x]) => { const e = D.sw[C.norm(x.q)], n = C.notiz(e.t) || { t: e.t };
+    return `<div class="tief"><b>${esc(e.w)}</b>${T(n.t)}${n.q ? `<small>${quellen(n.q)}</small>` : ''}<small>${{ A: 'An Quelle geprüft', B: 'Fachwissen, nicht an Quelle geprüft', C: 'Vermutung' }[n.st] || 'Ergänzung dieser App'}, nicht aus dem Buch. Dein Stichwort.</small></div>`; }).join('');
   const tiefer = a => { const n = C.notiz(a.v); return n ? `<div class="tief"><b>Warum</b><span class="komm" data-a="${a.id}" data-f="v">${markHtml(a.id, 'v', n.t)}</span>${n.q ? `<small>${quellen(n.q)}</small>` : ''}<small>${{ A: 'An Quelle geprüft', B: 'Fachwissen, nicht an Quelle geprüft', C: 'Vermutung' }[n.st] || 'Ergänzung dieser App'}, nicht aus dem Buch</small></div>` : ''; };
   const strittig = a => { const n = C.notiz(a.h); return !!(n && n.x); };
   const rx = {}; const hat = (re, s) => re && (rx[re] || (rx[re] = new RegExp(re, 'i'))).test(s);
@@ -80,7 +82,7 @@
   const absVon = q => D.abs[q.s];
   // „Siehe Antwort a“ steht im Buch neben a, hier nicht: Text dazuholen
   const siehe = a => { const m = (a.c || '').match(/^Siehe Antwort ([a-e])\b/), b = m && a.q.a.find(x => x.k === m[1]); return b ? `<div class="siehe"><small>Antwort ${b.k}: ${T(b.t)}</small>${komm(b)}</div>` : ''; };
-  const andere = a => `<details class="klapp andere"><summary>Die anderen ${a.q.a.length - 1} Antworten mit Erklärung</summary>${a.q.a.filter(x => x !== a).map(x => `<div class="aus"><div class="t"><b>${x.k}</b><p lang="de">${T(x.t)}</p>${stern(x.id, 'Aussage')}</div><div class="erkl">${wf(x.r)}${note(x)}${komm(x)}${tiefer(x)}</div></div>`).join('')}</details>`;
+  const andere = a => `<details class="klapp andere"><summary>Die anderen ${a.q.a.length - 1} Antworten mit Erklärung</summary>${a.q.a.filter(x => x !== a).map(x => `<div class="aus"><div class="t"><b>${x.k}</b><p lang="de">${T(x.t)}</p>${stern(x.id, 'Aussage')}</div><div class="erkl">${wf(x.r)}${note(x)}${komm(x)}${tiefer(x)}${wortBlock(x)}</div></div>`).join('')}</details>`;
   // Schaubild zur Aussage, fest zugeordnet in der Inhaltsdatei
   const bildVon = a => { const z = D.bi[a.id] || D.bi[a.q.n]; return z && Bild.by[z.b] ? z : null; };
   const bildInnen = (id, k) => { const b = Bild.by[id], x = b.s[k[0]] || b.s[b.start]; return `<p class="btext" role="status"><b>${T(x[0])}.</b> ${T(x[1])}</p>`; };
@@ -152,12 +154,12 @@
     const hs = Object.entries(S.h).filter(([, h]) => !h.del && D.byId[h.a]).sort((a, b) => b[1].t - a[1].t), as = Object.keys(S.m).filter(k => gemerkt(k) && D.byId[k]).map(k => D.byId[k]), qs = Object.keys(S.m).filter(k => gemerkt(k) && /^\d+$/.test(k)).map(k => D.q.find(q => q.n === +k)).filter(Boolean);
     const ws = wliste();
     const n = hs.length + as.length + qs.length + ws.length, z = k => sf === 'alle' || sf === k;
-    app.innerHTML = `<div class="kopf"><h1>Gemerkt</h1></div>` + (n ? `<div class="seg">${[['alle', 'Alle'], ['h', 'Stellen'], ['a', 'Aussagen'], ['q', 'Fragen'], ['w', 'Wörter']].map(([k, t]) => `<button data-sf="${k}" aria-pressed="${sf === k}">${t}</button>`).join('')}</div>
-      <button class="kn blau breit" data-sternlern style="margin-bottom:18px">Gemerktes lernen</button>` +
+    app.innerHTML = `<div class="kopf"><h1>Gemerkt</h1></div>` + (n ? `<div class="seg">${[['alle', 'Alle'], ['h', 'Stellen'], ['a', 'Aussagen'], ['q', 'Fragen'], ['w', 'Offen']].map(([k, t]) => `<button data-sf="${k}" aria-pressed="${sf === k}">${t}</button>`).join('')}</div>
+      <button class="kn blau breit" data-sternlern style="margin-bottom:18px">Gemerktes lernen</button>${neuErkl() ? `<button class="etikett" data-sf="w" style="margin-bottom:18px">${neuErkl()} neue ${neuErkl() === 1 ? 'Erklärung' : 'Erklärungen'}<small>zu deinen offenen Wörtern</small></button>` : ''}` +
+      (z('w') && ws.length ? `<h2 class="offen">Nicht verstanden</h2><p class="leise" style="margin-top:0">Wörter und Stellen, die dir unklar waren. Sag mir Bescheid, dann schreibe ich eine Erklärung dazu; sie steht danach hier und an der Karte.</p>` + ws.map(([k, x]) => { const e = D.sw[C.norm(x.q)]; return `<div class="zeile offen" style="cursor:default"><span><b>${I('frag')} ${esc(x.q)}</b><small>${e ? (x.g ? 'Erklärt' : '<b>Neu erklärt</b>') : 'Noch ohne Erklärung'} · gemerkt am ${new Date(x.t).toLocaleDateString('de-DE')}${x.a && D.byId[x.a] ? ', Frage ' + D.byId[x.a].q.n : ''}</small></span><button class="kn text" data-hinw="${esc(x.q)}"${x.a ? ` data-hinwa="${esc(x.a)}"` : ''}>${e ? 'Lesen' : 'Treffer'}</button><button class="kn text" data-wlos="${k}">Weg</button></div>`; }).join('') + (z('alle') && hs.length + as.length + qs.length ? '<h2>Nur gemerkt</h2>' : '') : '') +
       (z('h') ? hs.map(([, h]) => { const a = D.byId[h.a]; return `<button class="zeile" data-q="${a.q.n}"><span><span class="komm"><mark>${esc(h.q)}</mark></span><small>${T(a.q.t)}, Seite ${a.q.p}</small></span>${I('pf', 'pfeil')}</button>`; }).join('') : '') +
-      (z('a') ? as.map(a => `<button class="zeile" data-q="${a.q.n}"><span><b>${T(a.t)}</b><small>${T(a.q.t)}, Seite ${a.q.p}</small></span>${I('pf', 'pfeil')}</button>`).join('') : '') + (z('q') ? qs.map(frZeile).join('') : '') +
-      (z('w') && ws.length ? `<h2>Stichwörter</h2><p class="leise" style="margin-top:0">Diese Wörter erkläre ich dir, wenn du mich das nächste Mal darum bittest.</p>` + ws.map(([k, x]) => `<div class="zeile" style="cursor:default"><span><b>${esc(x.q)}</b><small>gemerkt am ${new Date(x.t).toLocaleDateString('de-DE')}</small></span><button class="kn text" data-hinw="${esc(x.q)}">Treffer</button><button class="kn text" data-wlos="${k}">Weg</button></div>`).join('') : '')
-      : `<p>Hier sammelt sich, was du dir merkst.</p><ul><li>Lesezeichen antippen: ganze Frage oder einzelne Aussage merken.</li><li>Text im Kommentar auswählen, dann „Textstelle markieren“.</li><li>Eine Markierung antippen, um sie zu entfernen.</li><li>Text auswählen, dann „Hinweise“: zeigt, was schon dazu da ist, und merkt das Stichwort für eine Erklärung vor.</li></ul>`);
+      (z('a') ? as.map(a => `<button class="zeile" data-q="${a.q.n}"><span><b>${T(a.t)}</b><small>${T(a.q.t)}, Seite ${a.q.p}</small></span>${I('pf', 'pfeil')}</button>`).join('') : '') + (z('q') ? qs.map(frZeile).join('') : '')
+      : `<p>Hier sammelt sich, was du dir merkst.</p><ul><li>Lesezeichen antippen: ganze Frage oder einzelne Aussage merken.</li><li>Text im Kommentar auswählen, dann „Textstelle markieren“.</li><li>Eine Markierung antippen, um sie zu entfernen.</li><li>Text auswählen, dann „Hinweise“: zeigt, was schon dazu da ist, und legt das Wort unter „Nicht verstanden“ ab.</li></ul>`);
   }
 
   /* ---------- Lernrunde ---------- */
@@ -200,7 +202,7 @@
   }
   const antwortText = ({ a, ok, sure, anders }, klein) => `<p class="stamm">${ST(a.q.t)}</p><p class="aussage" lang="de" style="font-size:21px">${T(a.t)}</p>
       <div class="urteil ${ok ? 'gut' : 'weg'}" role="status">${I(ok ? 'ja' : 'nein')}<div>${anders ? 'Anders als im Buch, zählt nicht als Fehler.' : ok ? (sure ? 'Stimmt.' : 'Richtig geraten.') : (sure ? 'Sicher, aber falsch.' : 'Daneben.')} ${anders ? 'Buchlösung: ' : 'Die Aussage ist '}${a.r ? 'richtig' : 'falsch'}.<small>${klein}</small></div></div>
-      ${note(a)}${komm(a)}${tiefer(a)}${siehe(a)}${bildVon(a) ? bild(bildVon(a).b, bildVon(a).k) : ''}`;
+      ${note(a)}${komm(a)}${tiefer(a)}${wortBlock(a)}${siehe(a)}${bildVon(a) ? bild(bildVon(a).b, bildVon(a).k) : ''}`;
   function zeigAntwort(x) {
     const a = x.a;
     rahmen(`${antwortText(x, x.wann)}
@@ -230,7 +232,7 @@
   function frage(n) {
     const q = D.q.find(q => q.n === n), i = D.q.indexOf(q);
     auf(`<p class="leise" style="margin:0 0 4px">Frage ${q.n}, Seite ${q.p}, ${T(absVon(q).t)}</p><div style="display:flex;gap:10px"><h1 style="flex:1;font-size:25px" lang="de">${ST(q.t)}</h1>${stern(q.n, 'Frage')}</div><div class="reihe" style="margin:16px 0"><button class="kn blau" data-qlern="${q.n}">Diese Frage lernen</button><button class="kn" data-alleauf>Alle Erklärungen zeigen</button><button class="kn" data-hinwq="${q.n}">Hinweise</button></div>
-      ${q.a.map(a => `<div class="aus"><div class="t"><b>${a.k}</b><p lang="de">${T(a.t)}</p>${stern(a.id, 'Aussage')}</div><details class="klapp" style="border:0;margin-left:26px" ${marken(a.id).length ? 'open' : ''}><summary>Antwort</summary>${note(a)}${wf(a.r)} ${komm(a)}${tiefer(a)}<div class="werk">${helfer(a, true)}</div></details></div>`).join('')}
+      ${q.a.map(a => `<div class="aus"><div class="t"><b>${a.k}</b><p lang="de">${T(a.t)}</p>${stern(a.id, 'Aussage')}</div><details class="klapp" style="border:0;margin-left:26px" ${marken(a.id).length ? 'open' : ''}><summary>Antwort</summary>${note(a)}${wf(a.r)} ${komm(a)}${tiefer(a)}${wortBlock(a)}<div class="werk">${helfer(a, true)}</div></details></div>`).join('')}
       <div class="reihe">${i > 0 ? `<button class="kn" data-q="${D.q[i - 1].n}">Frage ${D.q[i - 1].n}</button>` : ''}${i < D.q.length - 1 ? `<button class="kn" data-q="${D.q[i + 1].n}">Frage ${D.q[i + 1].n}</button>` : ''}</div>`);
   }
   function studie(id) { const s = D.st.find(s => s.id === id); auf(`<h1 style="font-size:25px" lang="de">${T(s.t)}</h1>${s.n ? `<p class="leise" style="margin-top:8px">${esc(s.n)}</p>` : ''}<p class="merk" style="margin-top:16px">${T(s.fazit)}</p><h2>Zusammenfassung (englisch)</h2><p lang="en">${esc(s.txt)}</p><p class="quelle">${esc(s.zit)}</p>`); }
@@ -393,9 +395,12 @@
       ${w.length ? w.map(x => `<button class="zeile" data-hinw="${esc(x)}"><span><b>${esc(x)}</b></span>${I('pf', 'pfeil')}</button>`).join('') : '<p style="margin-top:14px">Hier findet die App kein Stichwort. Markier im Text ein Wort, dann erscheint der Knopf „Hinweise“.</p>'}
       <p class="leise" style="margin-top:14px">Oder markier im Text ein beliebiges Wort, dann erscheint derselbe Knopf.</p>`);
   }
+  const neuErkl = () => wliste().filter(([, x]) => !x.g && D.sw[C.norm(x.q)]).length;
   function wliste() { return Object.entries(S.w || {}).filter(([, x]) => !x.del).sort((a, b) => b[1].t - a[1].t); }
-  function hinweise(w) {
+  function hinweise(w, aid) {
     const n = C.norm(w), sperr = R && !lern.hidden ? R.q[R.i].q.n : 0, gr = w.toUpperCase();
+    const erkl = D.sw[n];
+    for (const [k, x] of wliste()) if (C.norm(x.q) === n && !x.g && erkl) { S.w[k] = { ...x, g: 1, t: x.t }; save(); }
     const ab = Abk && Abk.A && (Abk.A[gr] || Abk.A[w] || Abk.A[w.replace(/\s/g, '')]);
     const tr = [];
     const offen = [];
@@ -415,13 +420,14 @@
     const zeile = t => `<button class="zeile" data-q="${t.a.q.n}"><span><b>${T(t.a.t)}</b><small>${T(t.a.q.t)}, Seite ${t.a.q.p}</small></span>${I('pf', 'pfeil')}</button>`;
     const auf_ = tr;
     auf(`<h1 style="font-size:25px">${esc(w)}</h1>
+      ${erkl ? `<div class="tief" style="margin-top:14px"><b>Erklärung zu deinem Stichwort</b>${T((C.notiz(erkl.t) || { t: erkl.t }).t)}${(C.notiz(erkl.t) || {}).q ? `<small>${quellen(C.notiz(erkl.t).q)}</small>` : ''}<small>${{ A: 'An Quelle geprüft', B: 'Fachwissen, nicht an Quelle geprüft', C: 'Vermutung' }[(C.notiz(erkl.t) || {}).st] || 'Ergänzung dieser App'}, nicht aus dem Buch</small></div>` : ''}
       ${ab ? `<p class="merk" style="margin-top:14px">${esc(ab)}</p>` : ''}
       ${auf_.length ? `<h2>Dazu hast du schon gelernt</h2>${auf_.slice(0, 8).map(zeile).join('')}${auf_.length > 8 ? `<p class="leise">${auf_.length - 8} weitere Fundstellen.</p>` : ''}` : ''}
       ${offen.length ? `<h2>Kommt noch</h2><p class="leise" style="margin-top:0">Diese Fragen hast du noch nicht beantwortet, deshalb steht hier nur, wo das Stichwort vorkommt.</p>${offen.slice(0, 6).map(frZeile).join('')}${offen.length > 6 ? `<p class="leise">und ${offen.length - 6} weitere.</p>` : ''}` : ''}
       ${bi.length ? `<h2>Schaubilder</h2>${bi.map(b => `<button class="zeile" data-schau="${b.id}"><span><b>${T(b.t)}</b><small>${T(b.sub)}</small></span>${I('pf', 'pfeil')}</button>`).join('')}` : ''}
       ${si.length ? `<h2>Simulatoren</h2>${si.map(x => `<button class="zeile" data-sim="${x.id}"><span><b>${T(x.t)}</b><small>${T(x.sub)}</small></span>${I('pf', 'pfeil')}</button>`).join('')}` : ''}
       ${!ab && !tr.length && !offen.length && !bi.length && !si.length ? '<p style="margin-top:14px">Dazu steht in deinen Inhalten nichts. Setz es auf die Merkliste, dann schreibe ich dir eine Erklärung dazu.</p>' : ''}
-      <div class="werk" style="margin-top:20px">${schon ? '<p class="leise" style="margin:0">Steht schon auf deiner Stichwortliste.</p>' : `<button class="kn blau" data-merkw="${esc(w)}">Stichwort merken</button>`}</div>
+      <div class="werk" style="margin-top:20px">${schon ? '<p class="leise" style="margin:0">Steht schon auf deiner Stichwortliste.</p>' : `<button class="kn blau" data-merkw="${esc(w)}"${aid ? ` data-merkwa="${esc(aid)}"` : ''}>Verstehe ich nicht</button>`}</div>
       <p class="quelle">Die Treffer stammen aus deinen eigenen Inhalten, es wird nichts nachgeschlagen.</p>`);
   }
 
@@ -439,7 +445,7 @@
   });
   const neuKomm = id => document.querySelectorAll(`.komm[data-a="${id}"]`).forEach(el => { const f = el.dataset.f || 'c'; el.innerHTML = markHtml(id, f, feldText(D.byId[id], f) || ''); });
   $('#mkh').addEventListener('pointerdown', e => e.preventDefault());
-  $('#mkh').addEventListener('click', () => { if (!wort) return; const w = wort; getSelection().removeAllRanges(); mk.hidden = true; hinweise(w); });
+  $('#mkh').addEventListener('click', () => { if (!wort) return; const w = wort; getSelection().removeAllRanges(); mk.hidden = true; hinweise(w, wahl && wahl.q && w.includes(wahl.q.slice(0, 6)) ? wahl.a : null); });
   $('#mkb').addEventListener('pointerdown', e => e.preventDefault());
   $('#mkb').addEventListener('click', () => {
     if (!wahl) return; let { a, f, s, e } = wahl; f = f || 'c'; const t = C.chem(feldText(D.byId[a], f) || ''), now = Date.now();
@@ -478,9 +484,9 @@
     if (has('blattzu')) return zu();
     if (has('alleauf')) { const ds = [...blatt.querySelectorAll('.aus > details')], zeig = ds.some(x => !x.open); ds.forEach(x => { x.open = zeig; }); b.textContent = zeig ? 'Erklärungen ausblenden' : 'Alle Erklärungen zeigen'; return; }
     if (has('hinwq')) return hinwFrage(+d.hinwq);
-    if (has('merkw')) { S.w[Date.now()] = { q: d.merkw, t: Date.now() }; save(); syncNow(); return toast('Auf der Stichwortliste, liegt unter „Gemerkt“'); }
+    if (has('merkw')) { const z = Date.now(); S.w[z] = { q: d.merkw, t: z, ...(d.merkwa ? { a: d.merkwa } : {}) }; save(); syncNow(); return toast('Notiert unter „Nicht verstanden“. Sag mir Bescheid, dann erkläre ich es'); }
     if (has('wlos')) { S.w[d.wlos] = { ...S.w[d.wlos], del: 1, t: Date.now() }; save(); syncNow(); render(); return toast('Vom Stichwortzettel genommen'); }
-    if (has('hinw')) return hinweise(d.hinw);
+    if (has('hinw')) return hinweise(d.hinw, d.hinwa || null);
     if (has('bilanz')) return bilanz();
     if (has('uebe')) return uebe(d.uebe);
     if (has('buch')) return buch();
