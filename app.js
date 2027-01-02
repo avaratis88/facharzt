@@ -82,7 +82,7 @@
   const tiefer = a => { const n = C.notiz(a.v); return n ? `<div class="tief"><b>Warum</b><span class="komm" data-a="${a.id}" data-f="v">${markHtml(a.id, 'v', n.t)}</span>${beleg(n)}</div>` : ''; };
   /* Erklärung zu einem gemerkten Wort. Nennt sie eine Karte (e.a), gilt sie nur dort: „Dies“ an einer anderen Karte meint etwas anderes. */
   const erklaert = (q, aid) => { const e = D.sw[C.norm(q)]; return e && !(aid && e.a && aid !== e.a) ? e : null; };
-  const wortBlock = a => wliste().map(([, x]) => [x, erklaert(x.q, x.a)]).filter(([x, e]) => e && (x.a || e.a) === a.id).map(([, e]) => { const n = C.notiz(e.t); return `<div class="tief"><b>${esc(e.ti || e.w)}</b>${T(n.t)}${beleg(n, '. Dein Stichwort.')}</div>`; }).join('');
+  const wortBlock = a => wliste().map(([, x]) => [x, erklaert(x.q, x.a)]).filter(([x, e]) => e && (x.a || e.a) === a.id).map(([, e]) => { const n = C.notiz(e.t); return `<div class="tief"><b>${esc(e.ti || kurz(e.w))}</b>${T(n.t)}${beleg(n, '. Dein Stichwort.')}</div>`; }).join('');
   /* „Sicher?“: Jeff merkt eine Aussage zum Nachprüfen vor (S.p), das Ergebnis kommt mit der Inhaltsdatei (D.pr). z = vorgemerkt am, g = Ergebnis gesehen. */
   const zweifel = id => { const p = S.p[id]; return p && !p.del ? p : null; };
   const ergebnisDa = id => { const p = zweifel(id), e = D.pr[id]; return !!e && (!p || e.t >= p.z); };
@@ -180,7 +180,7 @@
     app.innerHTML = `<div class="kopf"><h1>Gemerkt</h1></div>` + (n ? `<div class="seg sechs">${[['alle', 'Alle'], ['h', 'Stellen'], ['a', 'Aussagen'], ['q', 'Fragen'], ['w', 'Unklar'], ['p', 'Prüfen']].map(([k, t]) => `<button data-sf="${k}" aria-pressed="${sf === k}">${t}</button>`).join('')}</div>
       ${rest ? '<button class="kn blau breit" data-sternlern style="margin-bottom:18px">Gemerktes lernen</button>' : ''}${neuErkl() ? `<button class="etikett" data-sf="w" style="margin-bottom:18px">${neuErkl()} neue ${neuErkl() === 1 ? 'Erklärung' : 'Erklärungen'}<small>zu deinen offenen Wörtern</small></button>` : ''}${neu ? `<button class="etikett" data-sf="p" style="margin-bottom:18px">${neu} ${neu === 1 ? 'Aussage' : 'Aussagen'} nachgeprüft<small>die du mit „Sicher?“ vorgemerkt hast</small></button>` : ''}` +
       (z('p') && ps.length ? `<h2 class="offen">Zum Nachprüfen</h2><p class="leise" style="margin-top:0">${(o => o ? `${o} ${o === 1 ? 'Aussage wartet' : 'Aussagen warten'}. Sag Claude im Chat Bescheid, dann wird recherchiert. Die Antwort steht danach hier und an der Karte.` : 'Alles nachgeprüft.')(ps.filter(offenP).length)}</p>` + ps.map(id => { const a = D.byId[id], da = ergebnisDa(id); return `<div class="zeile offen" style="cursor:default"><span><b>${T(a.t)}</b><small>${T(a.q.t)}</small><small>Frage ${a.q.n}${a.k}, vorgemerkt am ${tag(S.p[id].z)}, ${da ? (S.p[id].g ? 'nachgeprüft' : '<b>neu nachgeprüft</b>') : 'noch offen'}</small></span><button class="kn text" data-zkarte="${id}">Karte</button><button class="kn text" data-zlos="${id}">Weg</button></div>${da ? pruefBlock(a) : ''}`; }).join('') : '') +
-      (z('w') && ws.length ? `<h2 class="offen">Nicht verstanden</h2><p class="leise" style="margin-top:0">Wörter und Stellen, die dir unklar waren. Sag Claude im Chat Bescheid, dann kommt eine Erklärung dazu; sie steht danach hier und an der Karte.</p>` + ws.map(([k, x]) => { const e = erklaert(x.q, x.a), zu = x.a || (e && e.a); return `<div class="zeile offen" style="cursor:default"><span><b>${I('frag')} ${esc(x.q)}</b><small>${e ? (x.g ? 'Erklärt' : '<b>Neu erklärt</b>') : 'Noch ohne Erklärung'} · gemerkt am ${tag(+k)}${zu && D.byId[zu] ? ', Frage ' + D.byId[zu].q.n : ''}${e && e.ti ? '<br>' + esc(e.ti) : ''}</small></span><button class="kn text" data-hinw="${esc(x.q)}"${x.a ? ` data-hinwa="${esc(x.a)}"` : ''}>${e ? 'Lesen' : 'Treffer'}</button><button class="kn text" data-wlos="${k}">Weg</button></div>`; }).join('') : '') +
+      (z('w') && ws.length ? `<h2 class="offen">Nicht verstanden</h2><p class="leise" style="margin-top:0">Wörter und Stellen, die dir unklar waren. Sag Claude im Chat Bescheid, dann kommt eine Erklärung dazu; sie steht danach hier und an der Karte.</p>` + ws.map(([k, x]) => { const e = erklaert(x.q, x.a), zu = x.a || (e && e.a); return `<div class="zeile offen" style="cursor:default"><span><b>${I('frag')} ${esc(kurz(x.q))}</b><small>${e ? (x.g ? 'Erklärt' : '<b>Neu erklärt</b>') : 'Noch ohne Erklärung'} · gemerkt am ${tag(+k)}${zu && D.byId[zu] ? ', Frage ' + D.byId[zu].q.n : ''}${e && e.ti ? '<br>' + esc(e.ti) : ''}</small></span><button class="kn text" data-hinw="${esc(x.q)}"${x.a ? ` data-hinwa="${esc(x.a)}"` : ''}>${e ? 'Lesen' : 'Treffer'}</button><button class="kn text" data-wlos="${k}">Weg</button></div>`; }).join('') : '') +
       (z('alle') && rest && ws.length + ps.length ? '<h2>Nur gemerkt</h2>' : '') +
       (z('h') ? hs.map(([, h]) => { const a = D.byId[h.a]; return `<button class="zeile" data-q="${a.q.n}"><span><span class="komm"><mark>${esc(h.q)}</mark></span><small>${T(a.q.t)}, Seite ${a.q.p}</small></span>${I('pf', 'pfeil')}</button>`; }).join('') : '') +
       (z('a') ? as.map(auZeile).join('') : '') + (z('q') ? qs.map(frZeile).join('') : '')
@@ -425,6 +425,17 @@
       ${w.length ? w.map(x => `<button class="zeile" data-hinw="${esc(x)}"><span><b>${esc(x)}</b></span>${I('pf', 'pfeil')}</button>`).join('') : '<p style="margin-top:14px">Hier findet die App kein Stichwort. Markier im Text ein Wort, dann erscheint der Knopf „Hinweise“.</p>'}
       <p class="leise" style="margin-top:14px">Oder markier im Text ein beliebiges Wort, dann erscheint derselbe Knopf.</p>`);
   }
+  const kurz = s => s.length > 90 ? s.slice(0, 90).replace(/\s+\S*$/, '') + ' …' : s;
+  /* Stichwörter in einer markierten Passage: bekannte Abkürzungen und Hauptwörter, die auch in anderen Fragen vorkommen, aber nicht überall. */
+  const ALLG = new Set('Gegensatz,Mechanismus,Angebot,Beziehung,Folge,Folgen,Ursache,Gefahr,Risiko,Anstieg,Abfall,Abnahme,Zunahme,Erhöhung,Senkung,Menge,Anteil,Verhältnis,Umgebung,Bereich,Beispiel,Grund,Definition,Entstehung,Entwicklung,Veränderung,Veränderungen,Störung,Störungen,Funktionsstörungen,Behandlung,Symptome,Symptom,Erkrankung,Erkrankungen,Studie,Studien,Aufgrund,Gabe,Dosis,Einfluss,Methode,Verfahren,Stelle,Dauer,Niveau,Vorteil,Nachteil,Unterschied,Organe,Literatur,Autoren,Zeitpunkt,Ausmaß,Verlauf,Formen,Gruppe'.split(','));
+  let haupt = null, volltext = null;
+  function stichwoerter(p) {
+    if (volltext !== D) { volltext = D; const t = D.q.map(q => [q.t, ...q.a.flatMap(a => [a.t, a.c, a.v || ''])].join(' \n ')); haupt = { w: new Set([...t.join('\n').matchAll(/[a-zäöüß,] (?=([A-ZÄÖÜ][A-Za-zÄÖÜäöüß-]{4,}))/g)].map(m => m[1])), n: t.map(C.norm) }; }
+    const gef = new Map();
+    for (const k of Object.keys(Abk && Abk.A || {})) { const i = p.search(new RegExp('(?<![\\wÄÖÜäöüß-])' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\wÄÖÜäöüß-])')); if (i >= 0) gef.set(k, i); }
+    for (const m of p.matchAll(/[A-ZÄÖÜ][A-Za-zÄÖÜäöüß-]{4,}/g)) { let w = m[0].replace(/-$/, ''); w = [w.replace(/es$/, ''), w.replace(/s$/, '')].find(x => x !== w && haupt.w.has(x)) || w; if (gef.has(w) || ALLG.has(w) || STOPP.has(w) || !haupt.w.has(w)) continue; const n = C.norm(w), z = haupt.n.filter(t => t.includes(n)).length; if (z > 1 && z < 30) gef.set(w, m.index); }
+    return [...gef].sort((a, b) => a[1] - b[1]).slice(0, 10).map(x => x[0]);
+  }
   const neuErkl = () => wliste().filter(([, x]) => !x.g && erklaert(x.q, x.a)).length;
   function wliste() { return Object.entries(S.w || {}).filter(([, x]) => !x.del).sort((a, b) => b[0] - a[0]); }   // Schlüssel = Zeitpunkt des Merkens
   function hinweise(w, aid) {
@@ -439,28 +450,31 @@
       if (q.n === sperr) continue;
       let tref = false;
       for (const a of q.a) {
-        if (S.s[a.id]) { if (C.norm(a.t + ' ' + a.c + ' ' + (a.v || '')).includes(n)) tr.push(a); }
+        if (S.s[a.id]) { if (a.id !== aid && C.norm(a.t + ' ' + a.c + ' ' + (a.v || '')).includes(n)) tr.push(a); }
         else if (C.norm(a.t).includes(n)) tref = true;
       }
       if (tref || (C.norm(q.t).includes(n) && q.a.some(a => !S.s[a.id]))) offen.push(q);
     }
+    const lang = w.split(' ').length > 3, sw = lang ? stichwoerter(w) : [];
     const bi = BILDER.filter(b => C.norm(b.t + ' ' + b.sub + ' ' + Object.values(b.s || {}).map(x => x.join(' ')).join(' ')).includes(n));
     const si = SIMS.filter(x => C.norm(x.t + ' ' + x.sub).includes(n));
     const schon = wliste().some(([, x]) => C.norm(x.q) === n);
-        auf(`<h1 style="font-size:25px">${esc(w)}</h1>
+    const knopf = `<div class="werk" style="margin-top:20px">${schon ? '<p class="leise" style="margin:0">Steht schon unter „Nicht verstanden“.</p>' : `<button class="kn blau" data-merkw="${esc(w)}"${aid ? ` data-merkwa="${esc(aid)}"` : ''}>${lang ? 'Ganze Passage verstehe ich nicht' : 'Verstehe ich nicht'}</button>`}</div>`;
+    auf(`${lang ? `<h1 style="font-size:25px">Markierte Passage</h1><p style="margin-top:10px">${esc(w)}</p>${knopf}` : `<h1 style="font-size:25px">${esc(w)}</h1>`}
       ${erkl ? `<div class="tief" style="margin-top:14px"><b>${erkl.ti ? esc(erkl.ti) : 'Erklärung zu deinem Stichwort'}</b>${T(C.notiz(erkl.t).t)}${beleg(C.notiz(erkl.t))}</div>` : ''}
+      ${sw.length ? `<h2>Stichwörter darin</h2>${sw.map(x => `<button class="zeile" data-hinw="${esc(x)}"${aid ? ` data-hinwa="${esc(aid)}"` : ''}><span><b>${esc(x)}</b></span>${I('pf', 'pfeil')}</button>`).join('')}` : ''}
       ${ab ? `<p class="merk" style="margin-top:14px">${esc(ab)}</p>` : ''}
       ${tr.length ? `<h2>${nur ? 'Die Karte dazu' : 'Dazu hast du schon gelernt'}</h2>${tr.slice(0, 8).map(auZeile).join('')}${tr.length > 8 ? `<p class="leise">${tr.length - 8} weitere Fundstellen.</p>` : ''}` : ''}
       ${offen.length ? `<h2>Kommt noch</h2><p class="leise" style="margin-top:0">Diese Fragen hast du noch nicht beantwortet, deshalb steht hier nur, wo das Stichwort vorkommt.</p>${offen.slice(0, 6).map(frZeile).join('')}${offen.length > 6 ? `<p class="leise">und ${offen.length - 6} weitere.</p>` : ''}` : ''}
       ${bi.length ? `<h2>Schaubilder</h2>${bi.map(b => `<button class="zeile" data-schau="${b.id}"><span><b>${T(b.t)}</b><small>${T(b.sub)}</small></span>${I('pf', 'pfeil')}</button>`).join('')}` : ''}
       ${si.length ? `<h2>Simulatoren</h2>${si.map(x => `<button class="zeile" data-sim="${x.id}"><span><b>${T(x.t)}</b><small>${T(x.sub)}</small></span>${I('pf', 'pfeil')}</button>`).join('')}` : ''}
-      ${!ab && !tr.length && !offen.length && !bi.length && !si.length ? '<p style="margin-top:14px">Dazu steht in deinen Inhalten nichts. Tipp auf „Verstehe ich nicht“, dann kann Claude dir eine Erklärung dazu schreiben.</p>' : ''}
-      <div class="werk" style="margin-top:20px">${schon ? '<p class="leise" style="margin:0">Steht schon unter „Nicht verstanden“.</p>' : `<button class="kn blau" data-merkw="${esc(w)}"${aid ? ` data-merkwa="${esc(aid)}"` : ''}>Verstehe ich nicht</button>`}</div>
+      ${!erkl && !sw.length && !ab && !tr.length && !offen.length && !bi.length && !si.length ? '<p style="margin-top:14px">Dazu steht in deinen Inhalten nichts. Tipp auf „Verstehe ich nicht“, dann kann Claude dir eine Erklärung dazu schreiben.</p>' : ''}
+      ${lang ? '' : knopf}
       <p class="quelle">Die Treffer stammen aus deinen eigenen Inhalten, es wird nichts nachgeschlagen.</p>`);
   }
 
   /* ---------- Markieren ---------- */
-  const mk = $('#mk'); let wahl = null, wort = '';
+  const mk = $('#mk'); let wahl = null, wort = '', wortA = null;
   document.addEventListener('selectionchange', () => {
     const s = getSelection(); let ok = null;
     if (s.rangeCount && !s.isCollapsed) {
@@ -468,12 +482,13 @@
       if (el) { const v = document.createRange(); v.selectNodeContents(el); v.setEnd(r.startContainer, r.startOffset); const a = v.toString().length; let e = el.contains(r.endContainer) ? a + r.toString().length : el.textContent.length; const q = el.textContent.slice(a, e), l = q.length - q.trimStart().length, t = q.trim(); if (t.length > 1) ok = { a: el.dataset.a, f: el.dataset.f || 'c', s: a + l, e: a + l + t.length, q: t }; }
     }
     const sel = s.rangeCount && !s.isCollapsed ? s.toString().trim().replace(/\s+/g, ' ') : '';
-    if (ok) wahl = ok; wort = sel.length > 1 && sel.length < 80 ? sel : sel ? '' : wort;   // leere Auswahl: Tipp auf den Knopf, Wort behalten
+    if (ok) wahl = ok;
+    if (sel) { const k = R && !lern.hidden && lern.contains(s.anchorNode) && R.q[R.i]; wort = sel.length > 1 ? sel.slice(0, 2000) : ''; wortA = ok ? ok.a : k ? k.id : null; }   // leere Auswahl: Tipp auf den Knopf, Wort behalten
     $('#mkb').hidden = !ok; $('#mkh').hidden = !wort; mk.hidden = !(ok || (wort && sel.length > 1));
   });
   const neuKomm = id => document.querySelectorAll(`.komm[data-a="${id}"]`).forEach(el => { const f = el.dataset.f || 'c'; el.innerHTML = markHtml(id, f, feldText(D.byId[id], f) || ''); });
   $('#mkh').addEventListener('pointerdown', e => e.preventDefault());
-  $('#mkh').addEventListener('click', () => { if (!wort) return; const w = wort; getSelection().removeAllRanges(); mk.hidden = true; hinweise(w, wahl && wahl.q && w.includes(wahl.q.slice(0, 6)) ? wahl.a : null); });
+  $('#mkh').addEventListener('click', () => { if (!wort) return; const w = wort; getSelection().removeAllRanges(); mk.hidden = true; hinweise(w, wortA); });
   $('#mkb').addEventListener('pointerdown', e => e.preventDefault());
   $('#mkb').addEventListener('click', () => {
     if (!wahl) return; let { a, f, s, e } = wahl; f = f || 'c'; const t = C.chem(feldText(D.byId[a], f) || ''), now = Date.now();
