@@ -103,6 +103,8 @@
   function shuffle(a, rnd = Math.random) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
   const dueList = (D, S, today, qs = D.q) => { const o = []; for (const q of qs) for (const a of q.a) { const r = S.s[a.id]; if (r && !fertig(r) && r.due <= today) o.push(a); } return o.sort((x, y) => (S.s[y.id].g === 'X') - (S.s[x.id].g === 'X') || S.s[x.id].due - S.s[y.id].due); };
   /* Sicher Gewusstes, nur auf Wunsch: am längsten Überfälliges zuerst */
+  /* Seitenbereich im Buch: alle Aussagen von Seite a bis b und davon die offenen (neu oder fällig, nicht sicher gewusst), in Buchreihenfolge */
+  function bereich(D, S, today, a, b) { if (a > b) [a, b] = [b, a]; const qs = D.q.filter(q => q.p >= a && q.p <= b), alle = qs.flatMap(q => q.a); return { a, b, qs, alle, neu: alle.filter(x => !S.s[x.id]), offen: alle.filter(x => { const r = S.s[x.id]; return !r || (!fertig(r) && r.due <= today); }) }; }
   const sicherList = (D, S) => D.q.flatMap(q => q.a).filter(a => fertig(S.s[a.id])).sort((x, y) => S.s[x.id].due - S.s[y.id].due);
   /* Ziel ist ein voller Durchgang: Neues zuerst, Falsches und Geratenes dazwischen; neue Fragen bleiben als Block von Aussagen zusammen, Kapitel wechseln sich ab. */
   function plan(D, S, today, o = {}) {
@@ -135,6 +137,6 @@
   const korrigiert = a => { const n = notiz(a.h); return !!n && (n.x || n.alt); };
   const soll = a => korrigiert(a) ? !a.r : a.r;
 
-  root.Core = { korrigiert, soll, notiz, parse, grade, mastery, fertig, sicherList, count, dayActive, streak, merge, stable, leer, plan, dueList, shuffle, dayNum, dayKey, chem, norm, IV };
+  root.Core = { korrigiert, soll, notiz, parse, grade, mastery, fertig, bereich, sicherList, count, dayActive, streak, merge, stable, leer, plan, dueList, shuffle, dayNum, dayKey, chem, norm, IV };
   if (typeof module !== 'undefined') module.exports = root.Core;
 })(typeof window !== 'undefined' ? window : globalThis);
