@@ -7,7 +7,7 @@
 
   /* Schlagwörter im Fragenstamm fett: seltene Fachbegriffe, nie die Antwortaussagen.
      Häufigkeit über alle Stämme; was oft vorkommt (Aussagen, Patient …), bleibt normal. */
-  const STOPP = new Set('Aussagen,Aussage,Angaben,Antworten,Folgende,Folgendes,Folgender,Welche,Welcher,Welches,Punkte,Ursachen,Faktoren,Maßnahmen,Möglichkeiten,Patient,Patienten,Patientin,Jahre,Jahren,Stunden,Minuten,Prozent,Regel,Praxis,Bezug,Zusammenhang,Eigenschaften,Merkmale,Vorgehen,Therapie,Anästhesie,Narkose,Operation,Befund,Befunde,Werte,Zeichen,Gründe,Grundlagen,Wirkung,Wirkungen,Vorliegen,Auftreten,Verwendung,Anwendung,Einsatz,Durchführung,Beurteilung,Durch,Bei,Beim,Über,Unter,Nach,Eine,Einer,Eines,Ein,Der,Die,Das,Für,Zur,Zum,Vom,Mit,Ohne,Wann,Warum,Wenn,Trotz,Gegen,Seit,Während,Dabei,Dadurch,Diese,Dieser,Dieses,Andere,Sowohl,Beide,Alle,Jede,Jeder,Auch,Nicht,Immer,Falls,Anschließend'.split(','));
+  const STOPP = new Set('Aussagen,Aussage,Angaben,Antworten,Folgende,Folgendes,Folgender,Welche,Welcher,Welches,Punkte,Ursachen,Faktoren,Maßnahmen,Möglichkeiten,Patient,Patienten,Patientin,Jahre,Jahren,Stunden,Minuten,Prozent,Regel,Praxis,Bezug,Zusammenhang,Eigenschaften,Merkmale,Vorgehen,Therapie,Anästhesie,Narkose,Operation,Befund,Befunde,Werte,Zeichen,Gründe,Grundlagen,Wirkung,Wirkungen,Vorliegen,Auftreten,Verwendung,Anwendung,Einsatz,Durchführung,Beurteilung,Durch,Bei,Beim,Über,Unter,Nach,Eine,Einer,Eines,Ein,Der,Die,Das,Für,Zur,Zum,Vom,Mit,Ohne,Wann,Warum,Wenn,Trotz,Gegen,Seit,Während,Dabei,Dadurch,Diese,Dieser,Dieses,Andere,Sowohl,Beide,Alle,Jede,Jeder,Auch,Nicht,Immer,Falls,Anschließend,Bezüglich,Hinsichtlich,Welchen,Welchem,Einen,Einem,Dies,Dieses,Diesen,Kein,Keine,Folgenden,Pharmaka,Substanzen,Laborwerte,Symptome,Veränderungen,Beziehungen,Untersuchungsverfahren,Menschen,Zellen,Gesunden'.split(','));
   const KEINADJ = new Set('einer,eines,einem,einen,diese,diesen,dieser,dieses,jeder,jedem,jeden,jedes,welche,welchen,welcher,welches,folgende,folgenden,folgender,seiner,seinen,ihrer,ihren,keine,keinen,keiner,keines,solche,solchen,solcher,deren,dessen,andere,anderen,anderer,weitere,weiteren,sowie,oder,sowohl,unter,ueber,über,gegen,ohne,wegen,während,nach,beim,durch,gilt,treffen,trifft,sind,werden,wird,haben,nennen,zeigen'.split(','));
   let haeuf = null;
   const haeufig = () => haeuf || (haeuf = D.q.reduce((f, q) => { for (const w of C.chem(q.t).match(/[A-ZÄÖÜ][A-Za-zÄÖÜäöüß0-9₀-₉-]{3,}/g) || []) f[w] = (f[w] || 0) + 1; return f; }, {}));
@@ -18,6 +18,7 @@
     while ((m = WORT.exec(t)) && n < 2) {
       const teile = m[2].split(/\s+/), adj = (m[1] || '').trim();
       if (adj && KEINADJ.has(adj.toLowerCase())) { WORT.lastIndex = m.index + (m[1] || '').length; continue; }
+      if (teile.length > 1 && !adj && STOPP.has(teile[0])) { WORT.lastIndex = m.index + teile[0].length; continue; }   // „Eine Hypophosphatämie“: nur das erste Wort überspringen
       if (teile.some(w => STOPP.has(w) || (f[w] || 0) > 9)) continue;
       o += esc(t.slice(i, m.index)) + '<b class="schlag">' + esc(m[0].trim()) + '</b>';
       i = m.index + m[0].replace(/\s+$/, '').length; n++;
@@ -272,6 +273,7 @@
     seite();
   }
   /* Fragenauswahl: wählt nur aus, was drankommt. Alle anderen Fragen und der Eintrag „Buchseite“ bleiben unberührt. Die letzte Auswahl liegt nur auf diesem Gerät. */
+  ls.del('bereich');   // Rest der früheren Seitenauswahl
   const wahlLetzt = () => ls.get('fragen', '');
   function fragenWahl() {
     auf(`<h1>Fragen auswählen</h1><label class="f" style="margin-top:16px">Fragennummern<input class="feld" id="fwahl" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="z. B. 1-25, 40, 57" value="${esc(wahlLetzt())}"></label><div id="finfo" style="margin-top:18px" role="status"></div>`); wahlInfo();

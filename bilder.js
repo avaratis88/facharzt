@@ -875,7 +875,36 @@
         ruhe: ['Membranpotenzial und Volumen', 'Fällt die Pumpe aus, laufen die Gradienten langsam leer: Die Zelle depolarisiert und nimmt Natrium und Wasser auf, sie quillt. Mehr Kalium außen depolarisiert ebenfalls.'],
         zelle: ['Herzmuskelzelle', 'Gezeigt ist der Weg von der Pumpe bis zur Kontraktion.']
       },
-      q: 'Mechanismus, EKG, Toxizität und Antidot: Wikipedia Digoxin. Stone heart, Magnesium und Pharmakokinetik: Buch und Fachwissen.' }
+      q: 'Mechanismus, EKG, Toxizität und Antidot: Wikipedia Digoxin. Stone heart, Magnesium und Pharmakokinetik: Buch und Fachwissen.' },
+    { id: 'dpg', t: 'Phosphat, 2,3-DPG und O₂-Abgabe', sub: 'Nebenweg der Glykolyse im Erythrozyten und die Bindungskurve', h: 552, start: 'dpg', sim: ['o2', 'Bindungskurve ausprobieren'],
+      svg: () => { const X = p => 34 + p * 1.5, Y = v => 514 - v * 1.25, kv = f => { let d = ''; for (let p = 0; p <= 100; p += 2) { const v = Math.max(p * f, .01); d += `${d ? 'L' : 'M'}${X(p)} ${Y(100 / (1 + 23400 / (v ** 3 + 150 * v))).toFixed(1)}`; } return d; };
+        return box('gap', 96, 28, 176, 'Glycerinaldehyd-3-P') + arr('gapdh', [[96, 44], [96, 126]]) + txt('gapdh', 86, 90, 'GAPDH', 'end') +
+          box('mangel', 286, 28, 136, 'Phosphatmangel', 'k') + arr('mangel', [[286, 44], [286, 66]], { zu: true }) +
+          box('pi', 286, 86, 136, 'Phosphat (Pᵢ)') + arr('pi', [[218, 86], [102, 86]]) +
+          box('bpg', 96, 142, 120, '1,3-BPG') +
+          arr('mutase', [[156, 142], [286, 142], [286, 194]]) + txt('mutase', 218, 132, 'BPG-Mutase', 'middle') + box('dpg', 286, 210, 120, '2,3-DPG', 'z') +
+          arr('pgk', [[96, 158], [96, 250]]) + txt('pgk', 106, 208, '+ ATP') + box('pg', 96, 266, 120, '3-PG') +
+          arr('phos', [[286, 226], [286, 266], [156, 266]]) + txt('phos', 218, 256, 'Phosphatase', 'middle') + txt('phos', 218, 284, 'ohne ATP', 'middle') +
+          arr('pg', [[96, 282], [96, 314]]) + txt('pg', 106, 304, '+ ATP') + box('pg', 96, 330, 140, 'Pyruvat, Laktat') +
+          `<path class="gr" d="M${X(0)} ${Y(0)}H${X(100)}M${X(0)} ${Y(0)}V${Y(100)}M${X(40)} ${Y(0)}V${Y(100)}"/><text class="ft" x="${X(40)}" y="${Y(0) + 16}" text-anchor="middle">40</text><text class="ft" x="${X(100)}" y="${Y(0) + 16}" text-anchor="end">100</text><text class="ft" x="${X(50)}" y="${Y(0) + 32}" text-anchor="middle">pO₂ in mmHg</text><text class="ft" transform="rotate(-90 18 ${Y(50)})" x="18" y="${Y(50)}" text-anchor="middle">Sättigung</text>` +
+          linie('kurve', kv(1), 'kv3') + linie('links', kv(1.3), 'ox') + linie('rechts', kv(.77), 'kv4') +
+          box('links', 276, 406, 156, ['Wenig 2,3-DPG:', 'Kurve nach links,', 'O₂ bleibt am Hb'], 'k') + box('rechts', 276, 484, 156, ['Viel 2,3-DPG:', 'Kurve nach rechts,', 'O₂ geht ins Gewebe'], 'z'); },
+      s: {
+        gap: ['Glycerinaldehyd-3-phosphat', 'Zwischenprodukt der Glykolyse. Der Erythrozyt hat keine Mitochondrien, die Glykolyse ist seine einzige ATP-Quelle.'],
+        gapdh: ['GAPDH', 'Die Glycerinaldehyd-3-phosphat-Dehydrogenase baut freies, anorganisches Phosphat ein. Das ist die Stelle, an der Phosphatmangel die Glykolyse bremst.'],
+        pi: ['Anorganisches Phosphat', 'Wird hier als Baustoff verbraucht und steckt danach im 2,3-DPG und im ATP.'],
+        mangel: ['Phosphatmangel', 'Ursachen: Insulin, parenterale Ernährung, Sepsis und Alkalose ziehen Phosphat in die Zellen, aluminiumhaltige Antazida binden es im Darm, die CRRT filtert es ab.'],
+        bpg: ['1,3-Bisphosphoglycerat', 'Verzweigungspunkt: entweder geradeaus weiter mit ATP-Gewinn oder über den Nebenweg zum 2,3-DPG.'],
+        mutase: ['BPG-Mutase', 'Verschiebt eine Phosphatgruppe von Position 1 auf Position 2. Der Umweg heißt Rapoport-Luebering-Zyklus, etwa 19 % des Glykolyseflusses im Erythrozyten laufen darüber.'],
+        dpg: ['2,3-DPG (2,3-BPG)', 'Trägt zwei Phosphatgruppen. Es lagert sich an Desoxyhämoglobin und stabilisiert es, so gibt Hämoglobin den Sauerstoff leichter ab.'],
+        pgk: ['Hauptweg', 'Die Phosphoglyceratkinase überträgt das Phosphat auf ADP und gewinnt ATP. Bei Phosphatmangel fällt deshalb auch das ATP.'],
+        pg: ['3-Phosphoglycerat', 'Hier treffen sich Haupt- und Nebenweg wieder. Danach folgen Pyruvat und Laktat.'],
+        phos: ['Phosphatase', 'Baut 2,3-DPG zu 3-Phosphoglycerat ab. Der Nebenweg überspringt den ATP-Schritt, der Erythrozyt bezahlt das 2,3-DPG also mit ATP.'],
+        kurve: ['Normale Bindungskurve', 'P50 etwa 27 mmHg. Je weiter rechts die Kurve liegt, desto mehr O2 wird beim pO2 im Gewebe frei.'],
+        links: ['Linksverschiebung', 'Bei Phosphatmangel oder in lange gelagertem Blut fehlt 2,3-DPG. Hämoglobin hält den Sauerstoff fester, bei gleichem pO2 kommt weniger im Gewebe an.'],
+        rechts: ['Rechtsverschiebung', 'Bei Anämie und in der Höhe steigt 2,3-DPG. Der Sauerstoff wird im Gewebe leichter abgegeben.']
+      },
+      q: 'Nebenweg und 19 %: Wikipedia Luebering–Rapoport pathway. BPG-Mutase: PMC5605442. Wirkung auf die Bindungskurve, Blutkonserve, parenterale Ernährung: MacDonald 1977 (PMID 327846). CRRT: Sharma 2015 (PMC4284404). Weitere Ursachen: Buch. Phosphateinbau durch GAPDH: Fachwissen. Kurven nach Severinghaus, Ausmaß der Verschiebung schematisch.' }
   ];
   const by = Object.fromEntries(BILDER.map(b => [b.id, b]));
   /* Zeichnung mit hervorgehobenem Schritt */
