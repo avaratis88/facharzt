@@ -110,6 +110,7 @@ label.f .feld{margin-top:5px;font-weight:400}
 .urteil.gut{background:var(--gut-w);color:var(--gut)}.urteil.weg{background:var(--weg-w);color:var(--weg)}
 .urteil small{color:var(--tinte)}
 .komm{white-space:pre-line;font-size:18px;line-height:1.55;overflow-wrap:break-word;-webkit-user-select:text;user-select:text}
+.tief .komm,.hinw .komm{font-size:inherit;line-height:inherit;display:inline}
 .komm mark{background:var(--marker);color:inherit;border-radius:3px;padding:1px 0;cursor:pointer}
 .hinw{border-left:4px solid var(--etikett);padding:2px 0 2px 12px;margin:12px 0;font-size:17px}
 .tief{border-left:4px solid var(--gut);padding:2px 0 2px 12px;margin:12px 0;font-size:17px}

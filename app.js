@@ -60,16 +60,18 @@
   function zelle(q) { let m = 0, n = 0, X = false; for (const a of q.a) { const r = S.s[a.id]; if (r) { n++; m += C.mastery(r); if (r.g === 'X') X = true; } } const v = !n ? 0 : m / q.a.length; return { c: (!n ? (q.n <= buchBis() ? 'buch' : '') : v === 3 ? 's3' : v >= 1.4 ? 's2' : 's1') + (X ? ' X' : '') }; }
   const marken = aid => Object.entries(S.h).filter(([, h]) => h.a === aid && !h.del).map(([k, h]) => ({ k, ...h }));
   /* Kommentar mit Markierungen. Die Stelle wird über den Text gesucht, damit sie Korrekturen der Inhalte übersteht. */
-  function komm(a) {
-    const t = C.chem(a.c), rs = [];
-    for (const h of marken(a.id)) { let s = t.slice(h.s, h.e) === h.q ? h.s : t.indexOf(h.q); if (s >= 0) rs.push([s, s + h.q.length, h.k]); }
+  function markHtml(aid, feld, roh) {
+    const t = C.chem(roh), rs = [];
+    for (const h of marken(aid)) { if ((h.f || 'c') !== feld) continue; let s = t.slice(h.s, h.e) === h.q ? h.s : t.indexOf(h.q); if (s >= 0) rs.push([s, s + h.q.length, h.k]); }
     rs.sort((x, y) => x[0] - y[0]); let o = '', p = 0;
     for (const [s, e, k] of rs) { if (e <= p) continue; const s2 = Math.max(s, p); o += esc(t.slice(p, s2)) + `<mark data-mk="${esc(k)}">${esc(t.slice(s2, e))}</mark>`; p = e; }
-    return `<div class="komm" data-a="${a.id}">${o + esc(t.slice(p))}</div>` ;
+    return o + esc(t.slice(p));
   }
+  const feldText = (a, f) => f === 'v' ? (C.notiz(a.v) || {}).t : f === 'n' ? (C.notiz(a.h) || {}).t : a.c;
+  function komm(a) { return `<div class="komm" data-a="${a.id}" data-f="c">${markHtml(a.id, 'c', a.c)}</div>`; }
   const quellen = q => (/https:/.test(q) ? 'Quelle: ' : '') + q.split(/;\s+/).map(s => { const m = s.match(/^(.*?),?\s*(https:\/\/\S+)$/); return m ? `<a target="_blank" rel="noopener" href="${esc(m[2])}">${T(m[1] || m[2])}</a>` : T(s); }).join('; ');
-  const note = a => { const n = C.notiz(a.h); return n ? `<div class="hinw"><b>${n.alt ? 'Buchlösung heute überholt' : n.x ? 'Buchlösung vermutlich falsch' : 'Notiz zum Buchtext'}</b>${T(n.t)}${n.alt ? ' In der Prüfung kann noch die Antwort aus dem Buch erwartet werden.' : ''}${n.q ? `<small>${quellen(n.q)}</small>` : ''}${n.st ? `<small>${{ A: 'An Quelle geprüft', B: 'Fachwissen, nicht an Quelle geprüft', C: 'Vermutung' }[n.st] || 'Belegstufe ' + n.st}</small>` : ''}</div>` : ''; };
-  const tiefer = a => { const n = C.notiz(a.v); return n ? `<div class="tief"><b>Warum</b>${T(n.t)}${n.q ? `<small>${quellen(n.q)}</small>` : ''}<small>${{ A: 'An Quelle geprüft', B: 'Fachwissen, nicht an Quelle geprüft', C: 'Vermutung' }[n.st] || 'Ergänzung dieser App'}, nicht aus dem Buch</small></div>` : ''; };
+  const note = a => { const n = C.notiz(a.h); return n ? `<div class="hinw"><b>${n.alt ? 'Buchlösung heute überholt' : n.x ? 'Buchlösung vermutlich falsch' : 'Notiz zum Buchtext'}</b><span class="komm" data-a="${a.id}" data-f="n">${markHtml(a.id, 'n', n.t)}</span>${n.alt ? ' In der Prüfung kann noch die Antwort aus dem Buch erwartet werden.' : ''}${n.q ? `<small>${quellen(n.q)}</small>` : ''}${n.st ? `<small>${{ A: 'An Quelle geprüft', B: 'Fachwissen, nicht an Quelle geprüft', C: 'Vermutung' }[n.st] || 'Belegstufe ' + n.st}</small>` : ''}</div>` : ''; };
+  const tiefer = a => { const n = C.notiz(a.v); return n ? `<div class="tief"><b>Warum</b><span class="komm" data-a="${a.id}" data-f="v">${markHtml(a.id, 'v', n.t)}</span>${n.q ? `<small>${quellen(n.q)}</small>` : ''}<small>${{ A: 'An Quelle geprüft', B: 'Fachwissen, nicht an Quelle geprüft', C: 'Vermutung' }[n.st] || 'Ergänzung dieser App'}, nicht aus dem Buch</small></div>` : ''; };
   const strittig = a => { const n = C.notiz(a.h); return !!(n && n.x); };
   const rx = {}; const hat = (re, s) => re && (rx[re] || (rx[re] = new RegExp(re, 'i'))).test(s);
   // Zuordnung: erst die Frage, dann die Aussage; der Kommentar nur über die engeren Stichwörter rk. rn schließt aus.
@@ -429,20 +431,20 @@
     const s = getSelection(); let ok = null;
     if (s.rangeCount && !s.isCollapsed) {
       const r = s.getRangeAt(0), el = (r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement).closest('.komm[data-a]');
-      if (el) { const v = document.createRange(); v.selectNodeContents(el); v.setEnd(r.startContainer, r.startOffset); const a = v.toString().length; let e = el.contains(r.endContainer) ? a + r.toString().length : el.textContent.length; const q = el.textContent.slice(a, e), l = q.length - q.trimStart().length, t = q.trim(); if (t.length > 1) ok = { a: el.dataset.a, s: a + l, e: a + l + t.length, q: t }; }
+      if (el) { const v = document.createRange(); v.selectNodeContents(el); v.setEnd(r.startContainer, r.startOffset); const a = v.toString().length; let e = el.contains(r.endContainer) ? a + r.toString().length : el.textContent.length; const q = el.textContent.slice(a, e), l = q.length - q.trimStart().length, t = q.trim(); if (t.length > 1) ok = { a: el.dataset.a, f: el.dataset.f || 'c', s: a + l, e: a + l + t.length, q: t }; }
     }
     const sel = s.rangeCount && !s.isCollapsed ? s.toString().trim().replace(/\s+/g, ' ') : '';
     if (ok) wahl = ok; if (sel.length > 1 && sel.length < 80) wort = sel;
     $('#mkb').hidden = !ok; mk.hidden = !(ok || (wort && sel.length > 1));
   });
-  const neuKomm = id => document.querySelectorAll(`.komm[data-a="${id}"]`).forEach(el => { const d = document.createElement('div'); d.innerHTML = komm(D.byId[id]); el.replaceWith(d.firstChild); });
+  const neuKomm = id => document.querySelectorAll(`.komm[data-a="${id}"]`).forEach(el => { const f = el.dataset.f || 'c'; el.innerHTML = markHtml(id, f, feldText(D.byId[id], f) || ''); });
   $('#mkh').addEventListener('pointerdown', e => e.preventDefault());
   $('#mkh').addEventListener('click', () => { if (!wort) return; const w = wort; getSelection().removeAllRanges(); mk.hidden = true; hinweise(w); });
   $('#mkb').addEventListener('pointerdown', e => e.preventDefault());
   $('#mkb').addEventListener('click', () => {
-    if (!wahl) return; let { a, s, e } = wahl; const t = C.chem(D.byId[a].c), now = Date.now();
-    for (const h of marken(a)) if (h.s <= e && h.e >= s) { s = Math.min(s, h.s); e = Math.max(e, h.e); S.h[h.k] = { ...S.h[h.k], del: 1, t: now }; }   // überlappende zusammenfassen
-    S.h[a + ':' + now] = { a, s, e, q: t.slice(s, e), t: now }; save(); getSelection().removeAllRanges(); mk.hidden = true; neuKomm(a); toast('Markiert, liegt unter „Gemerkt“');
+    if (!wahl) return; let { a, f, s, e } = wahl; f = f || 'c'; const t = C.chem(feldText(D.byId[a], f) || ''), now = Date.now();
+    for (const h of marken(a)) if ((h.f || 'c') === f && h.s <= e && h.e >= s) { s = Math.min(s, h.s); e = Math.max(e, h.e); S.h[h.k] = { ...S.h[h.k], del: 1, t: now }; }   // überlappende zusammenfassen
+    S.h[a + ':' + now] = { a, f, s, e, q: t.slice(s, e), t: now }; save(); getSelection().removeAllRanges(); mk.hidden = true; neuKomm(a); toast('Markiert, liegt unter „Gemerkt“');
   });
 
   /* ---------- Bedienung ---------- */
@@ -452,7 +454,7 @@
     f.querySelectorAll('[data-e]').forEach(x => x.classList.toggle('an', x.dataset.e.split(' ').includes(k[0]))); f.querySelector('.btext').outerHTML = bildInnen(id, k);
   });
   document.addEventListener('click', async ev => {
-    const b = ev.target.closest('button,mark[data-mk]'); if (!b || b.id === 'mkb') return; const d = b.dataset, has = k => k in d;
+    const b = ev.target.closest('button,mark[data-mk]'); if (!b || b.id === 'mkb' || b.id === 'mkh') return; const d = b.dataset, has = k => k in d;
     if (has('mk')) { if (!getSelection().isCollapsed) return; const h = S.h[d.mk]; S.h[d.mk] = { ...h, del: 1, t: Date.now() }; save(); neuKomm(h.a); return toast('Markierung entfernt'); }
     if (has('tab')) { tab = d.tab; render(); scrollTo(0, 0); return; }
     if (has('stern')) { merke(d.stern); document.querySelectorAll(`[data-stern="${d.stern}"]`).forEach(x => x.setAttribute('aria-pressed', gemerkt(d.stern))); return; }
