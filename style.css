@@ -89,6 +89,7 @@ label.f .feld{margin-top:5px;font-weight:400}
 /* Umschalter */
 .seg{display:flex;border:1.5px solid var(--linie);border-radius:10px;background:var(--blatt);padding:3px;gap:3px;margin:0 0 16px}
 .seg button{flex:1;border:0;background:none;border-radius:7px;min-height:42px;padding:4px 6px;font-weight:600;font-size:16px;color:var(--grau)}
+@media(max-width:520px){.seg.sechs{flex-wrap:wrap}.seg.sechs button{flex:1 0 30%}}
 .seg [aria-pressed=true]{background:var(--blau);color:var(--blau-t)}
 
 /* Lernkarte */
@@ -106,19 +107,21 @@ label.f .feld{margin-top:5px;font-weight:400}
 .aussage{font-size:25px;line-height:1.3;font-weight:600;letter-spacing:-.005em;margin:0;overflow-wrap:break-word;hyphens:auto}
 .urteil{display:flex;gap:12px;align-items:flex-start;border-radius:10px;padding:12px 14px;margin:18px 0 14px;font-weight:650;line-height:1.35}
 .urteil svg{width:26px;height:26px;flex:none;stroke-width:3}
-.urteil small{display:block;font-weight:450;font-size:16px}
+.urteil small{display:block;font-weight:450;font-size:16px;color:var(--tinte)}
 .urteil.gut{background:var(--gut-w);color:var(--gut)}.urteil.weg{background:var(--weg-w);color:var(--weg)}
-.urteil small{color:var(--tinte)}
+.urteil.neutral{background:var(--blatt);color:var(--tinte);box-shadow:inset 0 0 0 1.5px var(--linie)}
+[data-zweifel][aria-pressed=true]::after{content:" ✓"}
 h2.offen{color:var(--blau)}
+.zeile.offen small b{display:inline}
 .zeile.offen{border-left:3px solid var(--blau);padding-left:11px}
 .zeile.offen .i{width:18px;height:18px;vertical-align:-3px;color:var(--blau)}
 .komm{white-space:pre-line;font-size:18px;line-height:1.55;overflow-wrap:break-word;-webkit-user-select:text;user-select:text}
 .tief .komm,.hinw .komm{font-size:inherit;line-height:inherit;display:inline}
 .komm mark{background:var(--marker);color:inherit;border-radius:3px;padding:1px 0;cursor:pointer}
-.hinw{border-left:4px solid var(--etikett);padding:2px 0 2px 12px;margin:12px 0;font-size:17px}
-.tief{border-left:4px solid var(--gut);padding:2px 0 2px 12px;margin:12px 0;font-size:17px}
-.tief b{display:block}.tief small{display:block;font-size:15px;color:var(--grau);margin-top:3px}
-.hinw b{display:block}.hinw small{display:block;font-size:15px;color:var(--grau);margin-top:3px}
+.hinw,.tief{border-left:4px solid var(--gut);padding:2px 0 2px 12px;margin:12px 0;font-size:17px}
+.hinw{border-left-color:var(--etikett)}
+.tief b,.hinw b{display:block}
+.tief small,.hinw small{display:block;font-size:15px;color:var(--grau);margin-top:3px}
 /* Buchtext immer mit eigener Überschrift, damit er von meinen Ergänzungen zu unterscheiden ist */
 .buchtext{margin:12px 0}
 .buchtext>b{display:block;font-size:15px;color:var(--grau);letter-spacing:.02em;margin-bottom:2px}
@@ -142,7 +145,7 @@ details.klapp>summary::after{content:" +"}details.klapp[open]>summary::after{con
 
 /* Aufgeschlagene Frage */
 #blatt{position:fixed;inset:0;z-index:20;background:var(--grund);overflow-y:auto;-webkit-overflow-scrolling:touch}
-.aus{border-top:1px solid var(--linie);padding:14px 0}
+.aus{border-top:1px solid var(--linie);padding:14px 0;scroll-margin-top:72px}
 .aus>.t{display:flex;gap:10px;align-items:flex-start}
 .aus>.t p{flex:1;margin:8px 0 0;font-weight:600;line-height:1.4}
 .aus>.t b{margin-top:8px;color:var(--grau);width:16px}
@@ -231,8 +234,6 @@ input[type=range]{width:100%;height:34px;margin:0;accent-color:var(--blau)}
 #mk #mkh{background:var(--tinte);color:var(--grund)}
 #toast{position:fixed;z-index:40;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--tinte);color:var(--grund);border-radius:10px;padding:11px 16px;font-size:17px;max-width:min(92vw,560px);width:max-content;opacity:0;pointer-events:none;transition:opacity .2s}
 #toast.an{opacity:1}
-.punkte{list-style:none;padding:0;margin:0}
-ol.schritte{padding-left:24px;margin:8px 0}ol.schritte li{margin:7px 0}
 a{color:var(--blau)}
 @media (min-width:900px){
   #nav{top:0;right:auto;bottom:0;width:150px;border-top:0;border-right:1px solid var(--linie);flex-direction:column;justify-content:flex-start;padding:20px 10px;gap:4px}

@@ -10,8 +10,8 @@
   function parse(txt) {
     const L = String(txt).replace(/^\uFEFF/, '').split(/\r?\n/);
     if (!/^#FACHARZT/.test(L[0] || '')) throw new Error('Das ist keine Inhaltsdatei der Facharzt-App. Die erste Zeile muss mit #FACHARZT beginnen.');
-    const D = { stand: '', quelle: '', kap: [], abs: [], q: [], st: [], pa: [], byId: {}, bi: {}, sw: {} };
-    let q = null, a = null, last = null, st = null, pa = null, bi = false, sw = false, m;
+    const D = { stand: '', quelle: '', kap: [], abs: [], q: [], st: [], pa: [], byId: {}, bi: {}, sw: {}, pr: {} };
+    let q = null, a = null, last = null, st = null, pa = null, bi = false, sw = false, pr = false, m;
     for (let i = 1; i < L.length; i++) {
       const l = L[i];
       if (!l.trim()) continue;
@@ -21,11 +21,13 @@
       if ((m = l.match(/^=ABSCHNITT\s+(\S+)\s*\|\s*(.*)/))) { D.abs.push({ id: m[1], t: m[2], k: m[1].split('.')[0], q: [] }); q = a = null; continue; }
       if ((m = l.match(/^#STUDIE\s+(\S+)\s*\|\s*(.*)/))) { st = { id: m[1], t: m[2], n: '', zit: '', txt: '', fazit: '' }; D.st.push(st); q = a = pa = null; continue; }
       if ((m = l.match(/^#PAAR\s+(\S+)\s*\|\s*(.*?)\s*\|\s*(.*)/))) { pa = { id: m[1], a: m[2], b: m[3], merk: '', re: '', z: [] }; D.pa.push(pa); q = a = st = null; continue; }
-      if (/^#WORT/.test(l)) { sw = true; bi = false; q = a = st = pa = last = null; continue; }            // Erklärungen zu gemerkten Stichwörtern: „Wort | Text || Quelle“
+      if (/^#WORT/.test(l)) { sw = true; bi = pr = false; q = a = st = pa = last = null; continue; }            // Erklärungen zu gemerkten Stichwörtern: „Wort | Text || Quelle“
       if (sw && (m = l.match(/^([^|#][^|]*)\|\s*(.*)$/))) { const w = m[1].trim(); D.sw[norm(w)] = { w, t: m[2].trim() }; last = [D.sw[norm(w)], 't']; continue; }
-      if (/^#BILDER/.test(l)) { bi = true; sw = false; q = a = st = pa = last = null; continue; }                       // feste Zuordnung: „10a pyruvat anaerob,laktat“ oder „10 pyruvat“ für die ganze Frage
+      if (/^#PRUEF/.test(l)) { pr = true; bi = sw = false; q = a = st = pa = last = null; continue; }            // Ergebnisse zu „Sicher?“: „318c 2027-01-02T16:30 [A] Text || Quelle“
+      if (pr && (m = l.match(/^(\d+[a-e])\s+(\d{4}-\d\d-\d\d(?:T\d\d:\d\d)?)\s+(.+)$/))) { D.pr[m[1]] = { t: Date.parse(m[2].length > 10 ? m[2] + 'Z' : m[2]), h: m[3].trim() }; last = [D.pr[m[1]], 'h']; continue; }
+      if (/^#BILDER/.test(l)) { bi = true; sw = pr = false; q = a = st = pa = last = null; continue; }                       // feste Zuordnung: „10a pyruvat anaerob,laktat“ oder „10 pyruvat“ für die ganze Frage
       if (bi && (m = l.match(/^(\d+[a-e]?)\s+(\S+)(?:\s+(\S+))?\s*$/))) { D.bi[m[1]] = { b: m[2], k: m[3] ? m[3].split(',') : [] }; continue; }
-      if (/^#/.test(l)) { bi = sw = false; q = a = st = pa = null; continue; }
+      if (/^#/.test(l)) { bi = sw = pr = false; q = a = st = pa = null; continue; }
       if ((m = l.match(/^\?(\d+)\s+(?:\[S\. (\d+)\]\s+)?(.*)/))) {
         q = { n: +m[1], p: +m[2] || 0, t: m[3], a: [], s: D.abs.length - 1 }; a = null; st = pa = null; last = [q, 't'];
         D.q.push(q); if (D.abs.length) D.abs[D.abs.length - 1].q.push(q); continue;
@@ -46,7 +48,7 @@
 
   /* ---------- Lernstand ---------- */
   const IV = [1, 2, 4, 7, 16, 35, 80, 160];         // Abstand in Tagen je Stufe
-  const leer = () => ({ v: 1, s: {}, m: {}, h: {}, d: {}, x: {}, c: {}, w: {} });
+  const leer = () => ({ v: 1, s: {}, m: {}, h: {}, d: {}, x: {}, c: {}, w: {}, p: {} });
 
   /* g: S sicher richtig, g geraten richtig, x geraten falsch, X sicher falsch */
   function grade(S, id, ok, sure, o = {}) {
@@ -82,7 +84,7 @@
   /* Zwei Stände je Eintrag zusammenführen: der neuere Eintrag gewinnt, nichts geht als Ganzes verloren. */
   function merge(a, b) {
     const o = leer();
-    for (const k of ['s', 'm', 'h', 'x', 'c', 'w']) {
+    for (const k of ['s', 'm', 'h', 'x', 'c', 'w', 'p']) {
       const A = a[k] || {}, B = b[k] || {};
       for (const i of new Set([...Object.keys(A), ...Object.keys(B)])) {
         const x = A[i], y = B[i];
@@ -126,8 +128,8 @@
   const chem = t => String(t).replace(/H2CO3/g, 'H₂CO₃').replace(/HCO3/g, 'HCO₃').replace(/H2O/g, 'H₂O').replace(/N2O/g, 'N₂O').replace(/(C?O)2(?!\d)/g, '$1₂').replace(/([αβδκμ])([123])(?!\d)/g, (m, a, b) => a + '₁₂₃'[b - 1]);
   const norm = s => String(s).toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/₂/g, '2').replace(/₃/g, '3').replace(/₁/g, '1');
 
-  /* Notiz: "[A!] Text || Quelle". Buchstabe = Belegstufe, ! = Buchlösung vermutlich falsch */
-  function notiz(h) { const m = String(h || '').match(/^\[([A-Z])(!?)(~?)\]\s*([\s\S]*?)(?:\s*\|\|\s*([\s\S]*))?$/); return h ? (m ? { st: m[1], x: !!m[2], alt: !!m[3], t: m[4], q: m[5] || '' } : { st: '', x: false, alt: false, t: h, q: '' }) : null; }
+  /* Notiz: „[A!] Text || Quelle“. Buchstabe = Belegstufe, ! = Buchlösung vermutlich falsch, ~ = überholt, ? = Korrektur nur wahrscheinlich */
+  function notiz(h) { const m = String(h || '').match(/^\[([A-Z])(!?)(~?)(\??)\]\s*([\s\S]*?)(?:\s*\|\|\s*([\s\S]*))?$/); return h ? (m ? { st: m[1], x: !!m[2], alt: !!m[3], wohl: !!m[4] || m[1] === 'C', t: m[5], q: m[6] || '' } : { st: '', x: false, alt: false, wohl: false, t: h, q: '' }) : null; }
 
   root.Core = { notiz, parse, grade, mastery, fertig, sicherList, count, dayActive, streak, merge, stable, leer, plan, dueList, shuffle, dayNum, dayKey, chem, norm, IV };
   if (typeof module !== 'undefined') module.exports = root.Core;

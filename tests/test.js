@@ -44,7 +44,7 @@ fazit: F
 Farbe | rot | gelb`;
 const D = C.parse(TXT), H = 20000;
 (async () => {
-  await t('Einlesen', () => { assert.equal(D.q.length, 2); assert.equal(D.q[0].p, 4); assert.equal(D.byId['1a'].c, 'Ja.\n1. eins\n2. zwei'); assert.equal(D.byId['1b'].r, false); assert.deepEqual(C.notiz(D.byId['1b'].h), { st: 'A', x: true, alt: false, t: 'Es gibt blaue', q: 'Atlas' }); assert.deepEqual(C.notiz(D.byId['2c'].v), { st: 'B', x: false, alt: false, t: 'Weil das so ist.', q: '' }); assert.equal(D.byId['2d'].v, ''); assert.equal(D.st[0].fazit, 'F'); assert.deepEqual(D.pa[0].z, [['Farbe', 'rot', 'gelb']]); assert.throws(() => C.parse('hallo')); });
+  await t('Einlesen', () => { assert.equal(D.q.length, 2); assert.equal(D.q[0].p, 4); assert.equal(D.byId['1a'].c, 'Ja.\n1. eins\n2. zwei'); assert.equal(D.byId['1b'].r, false); assert.deepEqual(C.notiz(D.byId['1b'].h), { st: 'A', x: true, wohl: false, alt: false, t: 'Es gibt blaue', q: 'Atlas' }); assert.deepEqual(C.notiz(D.byId['2c'].v), { st: 'B', x: false, wohl: false, alt: false, t: 'Weil das so ist.', q: '' }); assert.equal(D.byId['2d'].v, ''); assert.equal(D.st[0].fazit, 'F'); assert.deepEqual(D.pa[0].z, [['Farbe', 'rot', 'gelb']]); assert.throws(() => C.parse('hallo')); });
   await t('Wiedervorlage', () => {
     const S = C.leer(); let r = C.grade(S, 'a', true, true, { today: H }); assert.equal(r.due, H + 7);
     r = C.grade(S, 'a', true, true, { today: H + 7 }); assert.equal(r.due, H + 23);
@@ -71,6 +71,11 @@ const D = C.parse(TXT), H = 20000;
   await t('Schaubilder', () => {
     const B = require('../bilder.js'); for (const b of B.BILDER) { const s = B.zeichne(b.id, []), im = new Set([...s.matchAll(/data-e="([^"]*)"/g)].flatMap(x => x[1].split(' '))); assert.ok(b.s[b.start], b.id); assert.ok(b.q, b.id); assert.ok(!/NaN|undefined/.test(s), b.id); assert.deepEqual([...im].sort(), Object.keys(b.s).sort(), b.id); assert.ok(/class="e [^"]*an"/.test(s), b.id); }
     const d = C.parse(TXT + '\n#BILDER\n1a pyruvat pdh,ldh\n2 pyruvat\n'); assert.deepEqual(d.bi['1a'], { b: 'pyruvat', k: ['pdh', 'ldh'] }); assert.equal(d.bi['2'].b, 'pyruvat');
+  });
+  await t('Sicher? Vormerkung und Ergebnis', () => {
+    const d = C.parse(TXT + '\n#BILDER\n1a pyruvat\n#PRUEF\n1a 2027-01-02T16:30 [A] Geprüft || Quelle\n  zweite Zeile\n#WORT\nKern | [B] x\n'); assert.equal(d.pr['1a'].t, Date.UTC(2027, 0, 2, 16, 30)); assert.match(d.pr['1a'].h, /^\[A\] Geprüft/); assert.equal(Object.keys(d.pr).length, 1); assert.equal(d.sw.kern.w, 'Kern'); assert.equal(d.bi['1a'].b, 'pyruvat');
+    const A = C.leer(), B = C.leer(); A.p['1a'] = { z: 5, t: 5 }; B.p['1a'] = { z: 5, t: 9, g: 1 }; assert.equal(C.merge(A, B).p['1a'].g, 1); const alt = C.leer(); delete alt.p; assert.deepEqual(C.merge(alt, A).p, A.p);
+    assert.deepEqual([C.notiz('[A!?] T').wohl, C.notiz('[A!~?] T').alt, C.notiz('[A!] T').wohl, C.notiz('[C] T').wohl, C.notiz('T').t], [true, true, false, true, 'T']);
   });
   await t('Rundenplan', () => { const S = C.leer(); assert.equal(C.plan(D, S, H).length, 10); C.grade(S, '2a', false, true, { today: H - 1 }); C.grade(S, '2b', false, false, { today: H - 5 }); assert.deepEqual(C.plan(D, S, H).map(a => a.id).filter(x => x === '2a' || x === '2b'), ['2a', '2b']); assert.ok(!S.s[C.plan(D, S, H)[0].id], 'Neues zuerst'); S.c.buch = { v: 1, t: 1 }; assert.ok(!C.plan(D, S, H).some(a => a.q.n === 1)); assert.equal(C.plan(D, S, H, { qs: [D.q[0]] }).length, 5); });
   await t('Text', () => { assert.equal(C.chem('paCO2, HCO3, O2-Gabe, α2, H2-Blocker, O25'), 'paCO₂, HCO₃, O₂-Gabe, α₂, H2-Blocker, O25'); const s = 'CO2 H2CO3 N2O β1'; assert.equal(C.chem(s).length, s.length); });
