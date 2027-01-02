@@ -44,7 +44,7 @@
 
   /* ---------- Lernstand ---------- */
   const IV = [1, 2, 4, 7, 16, 35, 80, 160];         // Abstand in Tagen je Stufe
-  const leer = () => ({ v: 1, s: {}, m: {}, h: {}, d: {}, x: {}, c: {} });
+  const leer = () => ({ v: 1, s: {}, m: {}, h: {}, d: {}, x: {}, c: {}, w: {} });
 
   /* g: S sicher richtig, g geraten richtig, x geraten falsch, X sicher falsch */
   function grade(S, id, ok, sure, o = {}) {
@@ -80,7 +80,7 @@
   /* Zwei Stände je Eintrag zusammenführen: der neuere Eintrag gewinnt, nichts geht als Ganzes verloren. */
   function merge(a, b) {
     const o = leer();
-    for (const k of ['s', 'm', 'h', 'x', 'c']) {
+    for (const k of ['s', 'm', 'h', 'x', 'c', 'w']) {
       const A = a[k] || {}, B = b[k] || {};
       for (const i of new Set([...Object.keys(A), ...Object.keys(B)])) {
         const x = A[i], y = B[i];

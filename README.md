@@ -15,7 +15,8 @@ Lern-App für Richtig/Falsch-Fragen zur Facharzt- und EDAIC-Prüfung. Läuft im 
 - Abkürzungen wie FRC, PCWP oder MAC sind im Text gepunktet unterstrichen: antippen oder mit der Maus darauffahren zeigt die Bedeutung (`abk.js`, eigene Kurzerklärungen)
 - Alternativeinheiten stehen klein hinter dem Wert, wo sie klinisch üblich sind: Hb in mmol/l, Partialdrücke in kPa, Blutzucker in mmol/l, cmH₂O in mmHg (`abk.js`). Der Text selbst bleibt unverändert.
 - Vertiefungen („Warum“, grün) stehen unter der Buchbegründung, wenn das Buch nur das Ergebnis nennt. Quelle: `vertiefung.txt` neben der Notizdatei, Zeile `160a [B] Text || Quelle`, Belegstufe A/B/C wie bei den Notizen.
-- Auswertung (Heute-Tab): Trefferquote, Verlauf der letzten 14 Tage, Schwächen je Abschnitt mit Übungsknopf, Fehlerrichtung, „sicher, aber falsch“. Rechnet rückwirkend aus dem gespeicherten Lernstand, Themen unter acht bearbeiteten Aussagen gelten als zu dünn.
+- Auswertung (Einstellungen, auf der Startseite erst nach dem ersten Durchgang): Trefferquote, Verlauf der letzten 14 Tage, Schwächen je Abschnitt mit Übungsknopf, Fehlerrichtung, „sicher, aber falsch“. Rechnet rückwirkend aus dem gespeicherten Lernstand, Themen unter acht bearbeiteten Aussagen gelten als zu dünn.
+- Hinweise zum Stichwort: Text auswählen, dann „Hinweise“ neben „Textstelle markieren“, oder der Knopf an der Frage und in der Antwortansicht. Zeigt Abkürzung, schon beantwortete Fundstellen mit Begründung, noch offene Fragen nur als Fundort (verrät also keine Lösung), passende Schaubilder und Simulatoren. „Stichwort merken“ legt das Wort unter `S.w` ab, sichtbar unter Gemerkt → Wörter; geht über stand.json mit auf die anderen Geräte.
 - Schlagwörter im Fragenstamm sind fett; ausgewählt wird über die Häufigkeit im ganzen Buch, die Antwortaussagen bleiben unangetastet.
 - Verwechslungspaare und Prüfungsmodus mit Zeitlimit
 

@@ -148,12 +148,14 @@
   let sf = 'alle';
   function vStern() {
     const hs = Object.entries(S.h).filter(([, h]) => !h.del && D.byId[h.a]).sort((a, b) => b[1].t - a[1].t), as = Object.keys(S.m).filter(k => gemerkt(k) && D.byId[k]).map(k => D.byId[k]), qs = Object.keys(S.m).filter(k => gemerkt(k) && /^\d+$/.test(k)).map(k => D.q.find(q => q.n === +k)).filter(Boolean);
-    const n = hs.length + as.length + qs.length, z = k => sf === 'alle' || sf === k;
-    app.innerHTML = `<div class="kopf"><h1>Gemerkt</h1></div>` + (n ? `<div class="seg">${[['alle', 'Alle'], ['h', 'Stellen'], ['a', 'Aussagen'], ['q', 'Fragen']].map(([k, t]) => `<button data-sf="${k}" aria-pressed="${sf === k}">${t}</button>`).join('')}</div>
+    const ws = wliste();
+    const n = hs.length + as.length + qs.length + ws.length, z = k => sf === 'alle' || sf === k;
+    app.innerHTML = `<div class="kopf"><h1>Gemerkt</h1></div>` + (n ? `<div class="seg">${[['alle', 'Alle'], ['h', 'Stellen'], ['a', 'Aussagen'], ['q', 'Fragen'], ['w', 'Wörter']].map(([k, t]) => `<button data-sf="${k}" aria-pressed="${sf === k}">${t}</button>`).join('')}</div>
       <button class="kn blau breit" data-sternlern style="margin-bottom:18px">Gemerktes lernen</button>` +
       (z('h') ? hs.map(([, h]) => { const a = D.byId[h.a]; return `<button class="zeile" data-q="${a.q.n}"><span><span class="komm"><mark>${esc(h.q)}</mark></span><small>${T(a.q.t)}, Seite ${a.q.p}</small></span>${I('pf', 'pfeil')}</button>`; }).join('') : '') +
-      (z('a') ? as.map(a => `<button class="zeile" data-q="${a.q.n}"><span><b>${T(a.t)}</b><small>${T(a.q.t)}, Seite ${a.q.p}</small></span>${I('pf', 'pfeil')}</button>`).join('') : '') + (z('q') ? qs.map(frZeile).join('') : '')
-      : `<p>Hier sammelt sich, was du dir merkst.</p><ul><li>Lesezeichen antippen: ganze Frage oder einzelne Aussage merken.</li><li>Text im Kommentar auswählen, dann „Textstelle markieren“.</li><li>Eine Markierung antippen, um sie zu entfernen.</li></ul>`);
+      (z('a') ? as.map(a => `<button class="zeile" data-q="${a.q.n}"><span><b>${T(a.t)}</b><small>${T(a.q.t)}, Seite ${a.q.p}</small></span>${I('pf', 'pfeil')}</button>`).join('') : '') + (z('q') ? qs.map(frZeile).join('') : '') +
+      (z('w') && ws.length ? `<h2>Stichwörter</h2><p class="leise" style="margin-top:0">Diese Wörter erkläre ich dir, wenn du mich das nächste Mal darum bittest.</p>` + ws.map(([k, x]) => `<div class="zeile" style="cursor:default"><span><b>${esc(x.q)}</b><small>gemerkt am ${new Date(x.t).toLocaleDateString('de-DE')}</small></span><button class="kn text" data-hinw="${esc(x.q)}">Treffer</button><button class="kn text" data-wlos="${k}">Weg</button></div>`).join('') : '')
+      : `<p>Hier sammelt sich, was du dir merkst.</p><ul><li>Lesezeichen antippen: ganze Frage oder einzelne Aussage merken.</li><li>Text im Kommentar auswählen, dann „Textstelle markieren“.</li><li>Eine Markierung antippen, um sie zu entfernen.</li><li>Text auswählen, dann „Hinweise“: zeigt, was schon dazu da ist, und merkt das Stichwort für eine Erklärung vor.</li></ul>`);
   }
 
   /* ---------- Lernrunde ---------- */
@@ -200,7 +202,7 @@
   function zeigAntwort(x) {
     const a = x.a;
     rahmen(`${antwortText(x, x.wann)}
-      <div class="werk">${helfer(a)}</div><div class="werk">${stern(a.id, 'Aussage')}<button class="kn text" data-q="${a.q.n}">Ganze Frage</button><button class="kn text" data-zurueck>Vertippt</button></div>${andere(a)}`,
+      <div class="werk">${helfer(a)}</div><div class="werk">${stern(a.id, 'Aussage')}<button class="kn text" data-q="${a.q.n}">Ganze Frage</button><button class="kn text" data-hinwq="${a.q.n}">Hinweise</button><button class="kn text" data-zurueck>Vertippt</button></div>${andere(a)}`,
       `<button class="kn blau breit" data-next style="min-height:56px;font-size:20px">Weiter</button>`, rkopf());
     $('[data-next]').focus({ preventScroll: true });
   }
@@ -225,7 +227,7 @@
   const zu = () => { blatt.hidden = true; blatt.innerHTML = ''; mk.hidden = true; ruf = null; if (lern.hidden) { document.body.style.overflow = ''; const y = scrollY; render(); scrollTo(0, y); } };
   function frage(n) {
     const q = D.q.find(q => q.n === n), i = D.q.indexOf(q);
-    auf(`<p class="leise" style="margin:0 0 4px">Frage ${q.n}, Seite ${q.p}, ${T(absVon(q).t)}</p><div style="display:flex;gap:10px"><h1 style="flex:1;font-size:25px" lang="de">${ST(q.t)}</h1>${stern(q.n, 'Frage')}</div><div class="reihe" style="margin:16px 0"><button class="kn blau" data-qlern="${q.n}">Diese Frage lernen</button><button class="kn" data-alleauf>Alle Erklärungen zeigen</button></div>
+    auf(`<p class="leise" style="margin:0 0 4px">Frage ${q.n}, Seite ${q.p}, ${T(absVon(q).t)}</p><div style="display:flex;gap:10px"><h1 style="flex:1;font-size:25px" lang="de">${ST(q.t)}</h1>${stern(q.n, 'Frage')}</div><div class="reihe" style="margin:16px 0"><button class="kn blau" data-qlern="${q.n}">Diese Frage lernen</button><button class="kn" data-alleauf>Alle Erklärungen zeigen</button><button class="kn" data-hinwq="${q.n}">Hinweise</button></div>
       ${q.a.map(a => `<div class="aus"><div class="t"><b>${a.k}</b><p lang="de">${T(a.t)}</p>${stern(a.id, 'Aussage')}</div><details class="klapp" style="border:0;margin-left:26px" ${marken(a.id).length ? 'open' : ''}><summary>Antwort</summary>${note(a)}${wf(a.r)} ${komm(a)}${tiefer(a)}<div class="werk">${helfer(a, true)}</div></details></div>`).join('')}
       <div class="reihe">${i > 0 ? `<button class="kn" data-q="${D.q[i - 1].n}">Frage ${D.q[i - 1].n}</button>` : ''}${i < D.q.length - 1 ? `<button class="kn" data-q="${D.q[i + 1].n}">Frage ${D.q[i + 1].n}</button>` : ''}</div>`);
   }
@@ -380,17 +382,62 @@
       <p class="quelle">${D ? T(D.quelle) : ''} Schrift: Atkinson Hyperlegible Next, SIL Open Font License. Lernhilfe, kein Medizinprodukt.</p>`);
   }
 
+  /* ---------- Hinweise zum Stichwort ---------- */
+  function hinwFrage(n) {
+    const q = D.q.find(q => q.n === n), m = [...ST(q.t).matchAll(/<b class="schlag">(.*?)<\/b>/g)].map(x => x[1]);
+    const w = [...new Set(m.concat((Abk && Abk.A ? Object.keys(Abk.A) : []).filter(k => new RegExp('\\b' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(q.t))))];
+    if (w.length === 1) return hinweise(w[0]);
+    auf(`<h1 style="font-size:25px">Wozu Hinweise?</h1><p class="leise" style="margin-top:8px">Frage ${q.n}</p>
+      ${w.length ? w.map(x => `<button class="zeile" data-hinw="${esc(x)}"><span><b>${esc(x)}</b></span>${I('pf', 'pfeil')}</button>`).join('') : '<p style="margin-top:14px">Hier findet die App kein Stichwort. Markier im Text ein Wort, dann erscheint der Knopf „Hinweise“.</p>'}
+      <p class="leise" style="margin-top:14px">Oder markier im Text ein beliebiges Wort, dann erscheint derselbe Knopf.</p>`);
+  }
+  function wliste() { return Object.entries(S.w || {}).filter(([, x]) => !x.del).sort((a, b) => b[1].t - a[1].t); }
+  function hinweise(w) {
+    const n = C.norm(w), sperr = R && !lern.hidden ? R.q[R.i].q.n : 0, gr = w.toUpperCase();
+    const ab = Abk && Abk.A && (Abk.A[gr] || Abk.A[w] || Abk.A[w.replace(/\s/g, '')]);
+    const tr = [];
+    const offen = [];
+    for (const q of D.q) {
+      if (q.n === sperr) continue;
+      let tref = false;
+      for (const a of q.a) {
+        const off = !!S.s[a.id];
+        if (off) { if (C.norm(a.t + ' ' + a.c + ' ' + (a.v || '')).includes(n)) tr.push({ a, off }); }
+        else if (C.norm(a.t).includes(n)) tref = true;
+      }
+      if (tref || (C.norm(q.t).includes(n) && q.a.some(a => !S.s[a.id]))) offen.push(q);
+    }
+    const bi = BILDER.filter(b => C.norm(b.t + ' ' + b.sub + ' ' + Object.values(b.s || {}).map(x => x.join(' ')).join(' ')).includes(n));
+    const si = SIMS.filter(x => C.norm(x.t + ' ' + x.sub).includes(n));
+    const schon = wliste().some(([, x]) => C.norm(x.q) === n);
+    const zeile = t => `<button class="zeile" data-q="${t.a.q.n}"><span><b>${T(t.a.t)}</b><small>${T(t.a.q.t)}, Seite ${t.a.q.p}</small></span>${I('pf', 'pfeil')}</button>`;
+    const auf_ = tr;
+    auf(`<h1 style="font-size:25px">${esc(w)}</h1>
+      ${ab ? `<p class="merk" style="margin-top:14px">${esc(ab)}</p>` : ''}
+      ${auf_.length ? `<h2>Dazu hast du schon gelernt</h2>${auf_.slice(0, 8).map(zeile).join('')}${auf_.length > 8 ? `<p class="leise">${auf_.length - 8} weitere Fundstellen.</p>` : ''}` : ''}
+      ${offen.length ? `<h2>Kommt noch</h2><p class="leise" style="margin-top:0">Diese Fragen hast du noch nicht beantwortet, deshalb steht hier nur, wo das Stichwort vorkommt.</p>${offen.slice(0, 6).map(frZeile).join('')}${offen.length > 6 ? `<p class="leise">und ${offen.length - 6} weitere.</p>` : ''}` : ''}
+      ${bi.length ? `<h2>Schaubilder</h2>${bi.map(b => `<button class="zeile" data-schau="${b.id}"><span><b>${T(b.t)}</b><small>${T(b.sub)}</small></span>${I('pf', 'pfeil')}</button>`).join('')}` : ''}
+      ${si.length ? `<h2>Simulatoren</h2>${si.map(x => `<button class="zeile" data-sim="${x.id}"><span><b>${T(x.t)}</b><small>${T(x.sub)}</small></span>${I('pf', 'pfeil')}</button>`).join('')}` : ''}
+      ${!ab && !tr.length && !offen.length && !bi.length && !si.length ? '<p style="margin-top:14px">Dazu steht in deinen Inhalten nichts. Setz es auf die Merkliste, dann schreibe ich dir eine Erklärung dazu.</p>' : ''}
+      <div class="werk" style="margin-top:20px">${schon ? '<p class="leise" style="margin:0">Steht schon auf deiner Stichwortliste.</p>' : `<button class="kn blau" data-merkw="${esc(w)}">Stichwort merken</button>`}</div>
+      <p class="quelle">Die Treffer stammen aus deinen eigenen Inhalten, es wird nichts nachgeschlagen.</p>`);
+  }
+
   /* ---------- Markieren ---------- */
-  const mk = $('#mk'); let wahl = null;
+  const mk = $('#mk'); let wahl = null, wort = '';
   document.addEventListener('selectionchange', () => {
     const s = getSelection(); let ok = null;
     if (s.rangeCount && !s.isCollapsed) {
       const r = s.getRangeAt(0), el = (r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement).closest('.komm[data-a]');
       if (el) { const v = document.createRange(); v.selectNodeContents(el); v.setEnd(r.startContainer, r.startOffset); const a = v.toString().length; let e = el.contains(r.endContainer) ? a + r.toString().length : el.textContent.length; const q = el.textContent.slice(a, e), l = q.length - q.trimStart().length, t = q.trim(); if (t.length > 1) ok = { a: el.dataset.a, s: a + l, e: a + l + t.length, q: t }; }
     }
-    if (ok) wahl = ok; mk.hidden = !ok;
+    const sel = s.rangeCount && !s.isCollapsed ? s.toString().trim().replace(/\s+/g, ' ') : '';
+    if (ok) wahl = ok; if (sel.length > 1 && sel.length < 80) wort = sel;
+    $('#mkb').hidden = !ok; mk.hidden = !(ok || (wort && sel.length > 1));
   });
   const neuKomm = id => document.querySelectorAll(`.komm[data-a="${id}"]`).forEach(el => { const d = document.createElement('div'); d.innerHTML = komm(D.byId[id]); el.replaceWith(d.firstChild); });
+  $('#mkh').addEventListener('pointerdown', e => e.preventDefault());
+  $('#mkh').addEventListener('click', () => { if (!wort) return; const w = wort; getSelection().removeAllRanges(); mk.hidden = true; hinweise(w); });
   $('#mkb').addEventListener('pointerdown', e => e.preventDefault());
   $('#mkb').addEventListener('click', () => {
     if (!wahl) return; let { a, s, e } = wahl; const t = C.chem(D.byId[a].c), now = Date.now();
@@ -428,6 +475,10 @@
     if (has('studie')) return studie(d.studie);
     if (has('blattzu')) return zu();
     if (has('alleauf')) { const ds = [...blatt.querySelectorAll('.aus > details')], zeig = ds.some(x => !x.open); ds.forEach(x => { x.open = zeig; }); b.textContent = zeig ? 'Erklärungen ausblenden' : 'Alle Erklärungen zeigen'; return; }
+    if (has('hinwq')) return hinwFrage(+d.hinwq);
+    if (has('merkw')) { S.w[Date.now()] = { q: d.merkw, t: Date.now() }; save(); syncNow(); return toast('Auf der Stichwortliste, liegt unter „Gemerkt“'); }
+    if (has('wlos')) { S.w[d.wlos] = { ...S.w[d.wlos], del: 1, t: Date.now() }; save(); syncNow(); render(); return toast('Vom Stichwortzettel genommen'); }
+    if (has('hinw')) return hinweise(d.hinw);
     if (has('bilanz')) return bilanz();
     if (has('uebe')) return uebe(d.uebe);
     if (has('buch')) return buch();

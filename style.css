@@ -218,7 +218,8 @@ input[type=range]{width:100%;height:34px;margin:0;accent-color:var(--blau)}
 .spur .f{background:var(--weg-w);color:var(--weg)}
 
 #mk{position:fixed;z-index:30;left:0;right:0;bottom:calc(100px + env(safe-area-inset-bottom));text-align:center;pointer-events:none}
-#mk button{pointer-events:auto;border:0;border-radius:10px;background:var(--marker);color:var(--tinte);font-weight:700;padding:13px 20px;box-shadow:0 4px 18px rgba(8,30,46,.35)}
+#mk button{pointer-events:auto;margin:0 4px;border:0;border-radius:10px;background:var(--marker);color:var(--tinte);font-weight:700;padding:13px 20px;box-shadow:0 4px 18px rgba(8,30,46,.35)}
+#mk #mkh{background:var(--tinte);color:var(--grund)}
 #toast{position:fixed;z-index:40;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--tinte);color:var(--grund);border-radius:10px;padding:11px 16px;font-size:17px;max-width:min(92vw,560px);width:max-content;opacity:0;pointer-events:none;transition:opacity .2s}
 #toast.an{opacity:1}
 .punkte{list-style:none;padding:0;margin:0}
