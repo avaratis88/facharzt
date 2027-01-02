@@ -98,7 +98,7 @@
   const rx = {}; const hat = (re, s) => re && (rx[re] || (rx[re] = new RegExp(re, 'i'))).test(s);
   // Zuordnung: erst die Frage, dann die Aussage; der Kommentar nur über die engeren Stichwörter rk. rn schließt aus.
   const passend = a => { const f = a.q.t, s = f + ' ' + a.t, sim = SIMS.filter(x => !hat(x.rn, s)); return { sim: sim.find(x => hat(x.re, f)) || sim.find(x => hat(x.re, s)) || sim.find(x => hat(x.rk, a.c)), pa: D.pa.find(x => hat(x.re, f)) || D.pa.find(x => hat(x.re, s)) }; };
-  const helfer = (a, mitBild) => { const p = passend(a), z = mitBild && bildVon(a); return (z ? `<button class="kn" data-schau="${z.b}" data-k="${esc(z.k.join(' '))}">${I('visuell')} Schaubild: ${T(Bild.by[z.b].t)}</button>` : '') + (p.sim ? `<button class="kn" data-sim="${p.sim.id}">${I('visuell')} ${T(p.sim.t)}</button>` : '') + (p.pa ? `<button class="kn" data-paar="${p.pa.id}">${T(p.pa.a)} oder ${T(p.pa.b)}?</button>` : ''); };
+  const helfer = (a, mitBild) => { const p = passend(a), z = mitBild && bildVon(a); return (z ? `<button class="kn" data-schau="${z.b}" data-k="${esc(z.k.join(' '))}">${I('visuell')} Schaubild: ${T(Bild.by[z.b].t)}</button>` : '') + (p.sim && (mitBild || !bildVon(a) || (Bild.by[bildVon(a).b].sim || [])[0] !== p.sim.id) ? `<button class="kn" data-sim="${p.sim.id}">${I('visuell')} ${T(p.sim.t)}</button>` : '') + (p.pa ? `<button class="kn" data-paar="${p.pa.id}">${T(p.pa.a)} oder ${T(p.pa.b)}?</button>` : ''); };
   const absVon = q => D.abs[q.s];
   // „Siehe Antwort a“ steht im Buch neben a, hier nicht: Text dazuholen
   const siehe = a => { const m = (a.c || '').match(/^Siehe Antwort ([a-e])\b/), b = m && a.q.a.find(x => x.k === m[1]); return b ? `<div class="siehe"><small>Antwort ${b.k}: ${T(b.t)}</small>${komm(b)}</div>` : ''; };
@@ -106,7 +106,7 @@
   // Schaubild zur Aussage, fest zugeordnet in der Inhaltsdatei
   const bildVon = a => { const z = D.bi[a.id] || D.bi[a.q.n]; return z && Bild.by[z.b] ? z : null; };
   const bildInnen = (id, k) => { const b = Bild.by[id], x = b.s[k[0]] || b.s[b.start]; return `<p class="btext" role="status"><b>${T(x[0])}.</b> ${T(x[1])}</p>`; };
-  const bild = (id, k = []) => { const b = Bild.by[id], n = k.filter(x => b.s[x]), an = n.length ? n : [b.start]; const z = Bild.zeichne(id, an), l = (/class="e m/.test(z) ? ' Rot gefüllt: Medikament.' : '') + (/class="e k/.test(z) ? ' Rot gestrichelt: Krankheit oder Störung.' : ''); return `<figure class="bild" data-bild="${id}" data-an="${esc(an.join(' '))}">${z}${bildInnen(id, an)}<small>Schaubild: ${T(b.t)}. Kästen und Pfeile antippen.${l} Eigene Zeichnung (KI), geprüft an: ${T(b.q)}</small></figure>`; };
+  const bild = (id, k = []) => { const b = Bild.by[id], n = k.filter(x => b.s[x]), an = n.length ? n : [b.start]; const z = Bild.zeichne(id, an), l = (/class="e m/.test(z) ? ' Rot gefüllt: Medikament.' : '') + (/class="e k/.test(z) ? ' Rot gestrichelt: Krankheit oder Störung.' : ''); return `<figure class="bild" data-bild="${id}" data-an="${esc(an.join(' '))}">${z}${bildInnen(id, an)}${b.sim ? `<button class="kn blau breit" data-sim="${b.sim[0]}">${I('visuell')} ${T(b.sim[1])}</button>` : ''}<small>Schaubild: ${T(b.t)}. Kästen und Pfeile antippen.${l} Eigene Zeichnung (KI), geprüft an: ${T(b.q)}</small></figure>`; };
   const w01 = r => r ? 'richtig' : 'falsch';
   const beides = a => { const n = C.notiz(a.h); return `Laut Buch: ${w01(a.r)}. ${n.alt ? 'Nach heutigem Stand' : 'Nach Prüfung'}${n.wohl ? ' vermutlich' : ''}: ${w01(!a.r)}.`; };
   const wf = a => korrigiert(a) ? `<span class="wf">${beides(a)}</span>` : `<span class="wf ${a.r ? 'r' : 'f'}">${a.r ? 'Richtig.' : 'Falsch.'}</span>`;
@@ -359,7 +359,7 @@
     if (quiz) return;
     $('#swert').innerHTML = m.out(s).map(([l, v]) => `<div>${T(l)}<b>${T(v)}</b></div>`).join('');
     for (const [key, , , , , n, u, f] of m.sl) $('#w-' + key).textContent = f ? f(s) : s[key].toFixed(n).replace('.', ',') + (u ? ' ' + u : '');
-    document.querySelectorAll('[data-spre]').forEach((b, i) => b.setAttribute('aria-pressed', Object.keys(SimModel.KN).every(k => ({ ...SimModel.KN, ...m.pre[i][1] })[k] === s[k])));
+    document.querySelectorAll('[data-spre]').forEach((b, i) => b.setAttribute('aria-pressed', Object.keys(m.init).every(k => ({ ...m.init, ...m.pre[i][1] })[k] === s[k])));
     m.ta.forEach(([t, ok], i) => { const key = 'a-' + m.id + i; if (!S.c[key] && ok(s)) { S.c[key] = { v: 1, t: Date.now() }; save(); toast('Aufgabe gelöst'); } });
     $('#sauf').innerHTML = m.ta.map(([t], i) => `<li class="${S.c['a-' + m.id + i] ? 'ok' : ''}"><span>${T(t)}</span></li>`).join('');
   }

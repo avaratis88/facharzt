@@ -177,6 +177,14 @@
     q: s => st.g(s).q, rey: s => st.g(s).Re
   };
 
+  /* Pulsoxymeter: s Sättigung des funktionsfähigen Hb, c CO-Hb, m Met-Hb, alles in %. CO-Hb zählt wie O2-Hb (Barker 1987); Met-Hb zieht linear bis 35 % auf 85 %, danach Plateau (Barker 1989) */
+  const pu = {
+    o: s => s.s * (100 - s.c - s.m) / 100,
+    zeigt(s) { const b = s.m >= 100 ? 100 : 100 * (pu.o(s) + s.c) / (100 - s.m), w = Math.min(s.m / 35, 1); return b * (1 - .6 * w) + 45 * w; },
+    r: v => (-16.25 + Math.sqrt(16.25 ** 2 + 25 * (107.5 - v))) / 12.5   // Umkehrung von SpO2 = 107,5 − 16,25 R − 6,25 R², Kurve durch 0,4/100, 1/85 und 2/50
+  };
+  const PP = [['Gesund', {}], ['Hypoxie', { s: 80 }], ['CO-Vergiftung', { c: 40 }], ['Met-Hb, Prilocain', { m: 20 }], ['Schweres Met-Hb', { m: 40, s: 90 }]];
+
   root.SIMS = [
     { id: 'stroem', t: 'Laminare und turbulente Strömung', sub: 'Hagen-Poiseuille, Reynolds-Zahl und der Radius hoch vier', re: 'laminare|turbulente|Hagen-Poiseuille|Reynolds|Strömung von Flüssigkeiten', rn: 'Blutfluss der Leber',
       init: { r: 10, l: 20, p: 60, e: 4, d: 1000 },
@@ -329,8 +337,34 @@
       out: s => [['CPP', de(cb.cpp(s)) + ' mmHg'], ['CBF', de(cb.f(cb.cpp(s), s)) + ' ml/100 g/min']],
       say(s) { const p = cb.cpp(s), f = cb.f(p, s), o = []; if (s.z) o.push('Ohne Autoregulation folgt die Durchblutung passiv dem Druck.'); else if (p < (s.h ? 75 : 50)) o.push('Unterhalb der unteren Grenze: Die Gefäße sind maximal weit, die Durchblutung fällt mit dem Druck.'); else if (p > (s.h ? 175 : 150)) o.push('Oberhalb der oberen Grenze: Durchbruch der Autoregulation, Ödem- und Blutungsgefahr.'); else o.push('Im Autoregulationsbereich bleibt die Durchblutung druckunabhängig.'); if (s.c < 35) o.push('Hypokapnie verengt die Gefäße: weniger Blutvolumen, weniger ICP, aber Ischämiegefahr.'); if (s.c > 45) o.push('Hyperkapnie erweitert die Gefäße und kann den ICP erhöhen.'); if (f < 20) o.push('CBF unter 20: kritischer Bereich.'); return o.join(' '); },
       ta: [['ICP 30: Wie hoch muss der MAP mindestens sein, damit der CPP 60 erreicht?', s => s.i === 30 && cb.cpp(s) === 60], ['Zeige, warum ein MAP von 70 beim Hypertoniker zu niedrig sein kann (ICP 10).', s => s.h && s.m === 70 && s.i === 10], ['Senke die Durchblutung nur über den paCO2 auf höchstens 30.', s => s.c < 40 && !s.z && cb.cpp(s) >= 75 && cb.f(cb.cpp(s), s) <= 30]],
-      src: 'Schematisch nach dem klassischen Lassen-Konzept (Plateau 50 bis 150 mmHg). Die Grenzen schwanken individuell stark, neuere Arbeiten sehen die untere eher höher. CO2-Reaktivität mit 3 % je mmHg angesetzt.' }
+      src: 'Schematisch nach dem klassischen Lassen-Konzept (Plateau 50 bis 150 mmHg). Die Grenzen schwanken individuell stark, neuere Arbeiten sehen die untere eher höher. CO2-Reaktivität mit 3 % je mmHg angesetzt.' },
+
+    { id: 'puls', t: 'Pulsoxymeter', sub: 'Anzeige und echte Sättigung bei CO-Hb und Met-Hb', re: 'Puls-?ox[iy]', rk: 'Puls-?ox[iy]', rn: 'Mindestforderungen|pO2 einer Blutprobe',
+      init: { s: 98, c: 0, m: 0 }, pre: PP, sl: [['s', 'Sättigung des funktionsfähigen Hb', 50, 100, 1, 0, '%'], ['c', 'CO-Hb', 0, 60, 1, 0, '%'], ['m', 'Met-Hb', 0, 40, 1, 0, '%']],
+      draw(s) {
+        const v = pu.zeigt(s), o = pu.o(s), R = pu.r(v), d = Math.abs(v - o) >= 5;
+        const w = (y, a, c) => { let p = ''; for (let x = 16; x <= 196; x += 2) { const u = ((x - 16) % 60) / 60; p += `${p ? 'L' : 'M'}${x} ${(y - a * (Math.exp(-(((u - .24) / .11) ** 2)) + .42 * Math.exp(-(((u - .52) / .13) ** 2)))).toFixed(1)}`; } return `<path class="${c}" d="${p}"/>`; };
+        const teil = [['O₂-Hb', o, 'to'], ['Desoxy-Hb', 100 - s.c - s.m - o, 'td'], ['CO-Hb', s.c, 'tc'], ['Met-Hb', s.m, 'tm']]; let x = 12, q = '';
+        for (const [, p, c] of teil) { const b = p / 100 * 336; if (b > .5) q += `<rect class="${c}" x="${x.toFixed(1)}" y="186" width="${Math.max(1, b - 2).toFixed(1)}" height="30" rx="4"/>`; x += b; }
+        const leg = teil.map(([n, p, c], i) => { const X = i % 2 ? 188 : 12, Y = 238 + (i > 1 ? 24 : 0); return `<rect class="${c}" x="${X}" y="${Y - 11}" width="13" height="13" rx="3"/><text class="lt" x="${X + 20}" y="${Y}">${n} ${de(p)} %</text>`; }).join('');
+        return `<svg viewBox="0 0 360 272" role="img" aria-label="Pulsoxymeter zeigt ${de(v)} Prozent, echter Anteil O2-Hämoglobin ${de(o)} Prozent">` +
+          `<text class="tk" x="16" y="20">Rot, 660 nm</text>${w(84, 22 * R, 'wr')}<text class="tk" x="16" y="106">Infrarot, 940 nm</text>${w(150, 22, 'wi')}` +
+          `<rect class="mo" x="212" y="8" width="136" height="70" rx="10"/><text class="mt" x="226" y="28">Anzeige SpO₂</text><text class="mz" x="226" y="66">${de(v)} %</text>` +
+          `<rect class="ec${d ? ' ab' : ''}" x="212" y="86" width="136" height="70" rx="10"/><text class="tk" x="226" y="106">Echtes O₂-Hb</text><text class="ez" x="226" y="144">${de(o)} %</text>` +
+          `<text class="tk" x="12" y="178">Hämoglobin im arteriellen Blut</text>${q}${leg}</svg>`;
+      },
+      out: s => [['Quotient R', de(pu.r(pu.zeigt(s)), 2)], ['Anzeige zu hoch um', de(Math.max(0, pu.zeigt(s) - pu.o(s))) + ' Punkte']],
+      say(s) {
+        const o = [], v = pu.zeigt(s), e = pu.o(s);
+        if (s.c >= 5) o.push(`CO-Hb wird wie O2-Hb gezählt. Das Gerät zeigt ${de(v)} %, tatsächlich tragen nur ${de(e)} % des Hämoglobins Sauerstoff.`);
+        if (s.m >= 35) o.push('Met-Hb absorbiert Rot und Infrarot ähnlich stark. Die Anzeige bleibt in der Nähe von 85 % hängen und reagiert kaum noch auf die echte Sättigung.');
+        else if (s.m >= 5) o.push('Met-Hb zieht R Richtung 1 und die Anzeige Richtung 85 %. Sie sinkt, aber weniger als das echte O2-Hb.');
+        if (!o.length) o.push(s.s >= 95 ? 'Ohne Dyshämoglobine stimmen Anzeige und echter Wert überein. Das rote Signal ist klein, weil O2-Hb kaum Rot absorbiert.' : s.s >= 70 ? 'Mehr Desoxy-Hb absorbiert mehr Rot: Das rote Signal wächst, R steigt, die Anzeige fällt zu Recht.' : 'Unter etwa 70 % ist ein echtes Gerät ungenau, das Modell rechnet hier nur weiter.');
+        return o.join(' ');
+      },
+      ta: [['CO-Vergiftung: Erzeuge eine Anzeige von mindestens 95 % bei weniger als 60 % echtem O2-Hb.', s => s.m === 0 && pu.zeigt(s) >= 95 && pu.o(s) < 60], ['Zeige das Met-Hb-Plateau: Anzeige 80 bis 86 % bei weniger als 60 % echtem O2-Hb, ohne CO.', s => s.c === 0 && pu.zeigt(s) >= 80 && pu.zeigt(s) <= 86 && pu.o(s) < 60], ['Bring R ohne Dyshämoglobin auf 1. Welche Sättigung gehört dazu?', s => !s.c && !s.m && Math.abs(pu.r(pu.zeigt(s)) - 1) < .03]],
+      src: 'Näherung, kein Gerätealgorithmus. CO-Hb: Anzeige etwa O2-Hb + CO-Hb (Barker und Tremper 1987, doi 10.1097/00000542-198705000-00014, Hunde). Met-Hb: Abfall bis zum Plateau von 84 bis 86 % ab etwa 35 % (Barker 1989, doi 10.1097/00000542-198901000-00021, Hunde), dazwischen linear angenommen. R: 0,4 entspricht 100 %, 1 entspricht 85 %, 2 entspricht 50 % (LITFL Part One). Beides zusammen und die Form der Pulswellen sind Annahmen.' }
   ];
-  root.SimModel = { o2, sb, fs, ka, tof, mac, cb, kl, an, dr, st, KN, KP };
+  root.SimModel = { pu, o2, sb, fs, ka, tof, mac, cb, kl, an, dr, st, KN, KP };
   if (typeof module !== 'undefined') module.exports = { SIMS: root.SIMS, ...root.SimModel };
 })(typeof window !== 'undefined' ? window : globalThis);

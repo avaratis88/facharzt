@@ -153,7 +153,7 @@ details.klapp>summary::after{content:" +"}details.klapp[open]>summary::after{con
 
 /* Simulatoren */
 .sim svg{width:100%;height:auto;display:block;background:var(--blatt);border-radius:10px;padding:6px}
-.bild{margin:16px 0 4px}.bild svg{width:100%;max-width:520px;height:auto;display:block;margin:0 auto;background:var(--blatt);border-radius:10px}
+.bild{margin:16px 0 4px}.bild>svg{width:100%;max-width:520px;height:auto;display:block;margin:0 auto;background:var(--blatt);border-radius:10px}
 .bild text{font:600 14px var(--f);fill:var(--tinte)}.bild .ft{font-size:13px;fill:var(--grau)}
 .bild .feld0{fill:none;stroke:var(--linie);stroke-width:1.5;stroke-dasharray:4 4}
 .bild .e{cursor:pointer}.bild .b rect{fill:var(--blau-w);stroke:var(--blau);stroke-width:1.4}
@@ -176,6 +176,13 @@ details.klapp>summary::after{content:" +"}details.klapp[open]>summary::after{con
 .bild .gefaess{fill:var(--weg-w);stroke:var(--weg);stroke-width:1.6}.bild .e.an .gefaess{stroke:var(--etikett-k);stroke-width:3}
 .bild .kv3{stroke:var(--grau);stroke-width:2.6}.bild .kv4{stroke:var(--gut);stroke-width:2.2}.bild .pt2{fill:var(--etikett);stroke:var(--tinte);stroke-width:2.2}.bild .e.an .kv,.bild .e.an .kv2,.bild .e.an .kv3,.bild .e.an .kv4{stroke:var(--etikett-k);stroke-width:4}
 .btext{margin:10px 0 6px}.bild small{color:var(--grau);font-size:14px;line-height:1.35;display:block}
+.bild .ox{stroke:var(--weg);stroke-width:3}.bild .dx{stroke:var(--blau);stroke-width:3}.bild .tox{fill:var(--weg)}.bild .tdx{fill:var(--blau)}.bild .kl{font-size:13px;font-weight:500;fill:var(--grau)}
+.bild .pox,.bild .pdx{stroke:var(--blatt);stroke-width:2}.bild .pox{fill:var(--weg)}.bild .pdx{fill:var(--blau)}
+.bild .bd rect{fill:var(--weg);opacity:.2}.bild .nr rect{fill:var(--grau)}.bild .e.an.bd rect{stroke:none;opacity:.55}.bild .e.an .ox{stroke:var(--weg);stroke-width:5.5}.bild .e.an .dx{stroke:var(--blau);stroke-width:5.5}
+.bild .art{fill:var(--weg);opacity:.85}.bild .gewebe,.bild .e.an rect.gewebe{fill:var(--linie);stroke:none}.bild .e.an .art{opacity:1;stroke:var(--etikett-k);stroke-width:3}
+.bild .breit{margin:4px 0 12px}.bild .breit .i{width:22px;height:22px;flex:none}
+.sim .wr,.sim .wi{fill:none;stroke-width:2.8;stroke-linejoin:round;stroke:var(--weg)}.sim .wi{stroke:var(--grau)}.sim .to{fill:var(--weg)}.sim .td{fill:var(--blau)}.sim .tc{fill:var(--etikett)}.sim .tm{fill:#8A6242}
+.sim .lt{font:600 14px var(--f);fill:var(--tinte)}.sim .mo{fill:#0B1820}.sim .mt{font:600 13px var(--f);fill:#A9C0CE}.sim .mz{font:750 34px var(--f);fill:#5FD6F2}.sim .ec{fill:none;stroke:var(--linie);stroke-width:2}.sim .ec.ab{fill:var(--weg-w);stroke:var(--weg)}.sim .ez{font:750 34px var(--f);fill:var(--tinte)}
 .sim .gr{stroke:var(--raster);stroke-width:1}
 .sim .tk{font:500 13px var(--f);fill:var(--grau)}.sim .ax{font:600 13.5px var(--f);fill:var(--grau)}.sim .lb{font:700 15px var(--f);fill:var(--tinte)}
 .sim .cu{fill:none;stroke:var(--blau);stroke-width:3;stroke-linejoin:round}

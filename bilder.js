@@ -720,32 +720,45 @@
         aussen: ['Außen', 'Der Gewebe-pH entscheidet über das Verhältnis von Base zu Kation.']
       },
       q: 'Mechanismus, pKa, Lipidlöslichkeit und Proteinbindung: NIH StatPearls Lidocaine (NBK539881) und das Buch. Benzocain, Bikarbonat und use dependence: Fachwissen.' },
-    { id: 'pulsox', t: 'Pulsoximetrie', sub: 'Zwei Wellenlängen, isosbestischer Punkt und Fehlerquellen', h: 470, start: 'iso',
-      svg: () => { const X = w => 30 + (w - 600) / 400 * 320, Y = a => 200 - a * 150;
-        return [600, 700, 800, 900, 1000].map(w => `<path class="gr" d="M${X(w)} 30V206"/><text class="ft" x="${X(w)}" y="224" text-anchor="${w === 1000 ? 'end' : 'middle'}">${w}</text>`).join('') + '<text class="ft" x="190" y="244" text-anchor="middle">Wellenlänge in nm</text><text class="ft" transform="rotate(-90 14 118)" x="14" y="118" text-anchor="middle">Absorption</text>' +
-          linie('hb', `M${X(600)} ${Y(.86)}C${X(660)} ${Y(.78)} ${X(700)} ${Y(.5)} ${X(760)} ${Y(.42)}C${X(800)} ${Y(.38)} ${X(860)} ${Y(.26)} ${X(1000)} ${Y(.2)}`, 'kv3') + txt('hb', X(614), Y(.78), 'Hb (desoxy)') +
-          linie('hbo', `M${X(600)} ${Y(.16)}C${X(680)} ${Y(.18)} ${X(740)} ${Y(.26)} ${X(805)} ${Y(.37)}C${X(860)} ${Y(.48)} ${X(920)} ${Y(.6)} ${X(1000)} ${Y(.64)}`, 'kv') + txt('hbo', X(610), Y(.08), 'HbO₂') +
-          linie('rot', `M${X(660)} 206V${Y(.9)}`, 'ro2') + txt('rot', X(660) - 6, Y(1.01), '660', 'end') +
-          linie('ir', `M${X(940)} 206V${Y(.72)}`, 'ro2') + txt('ir', X(940) + 6, Y(.78), '940') +
-          g('iso', `<circle class="pt2" cx="${X(805)}" cy="${Y(.37)}" r="7"/>`, 'a') + txt('iso', X(805) - 8, Y(.44), 'isosbestisch 805', 'end') +
-          box('co', 92, 282, 168, ['CO-Hb: Anzeige', 'falsch hoch'], 'k') + box('met', 268, 282, 168, ['Met-Hb: Anzeige', 'Richtung 85 %'], 'k') +
-          box('blau', 92, 340, 168, ['Methylenblau:', 'kurz falsch tief'], 'm') + box('stoer', 268, 340, 168, ['Bewegung, Kälte,', 'Zentralisation'], 'k') +
-          box('puls', 180, 398, 344, 'Gemessen wird nur der pulsatile Anteil', 'f') +
-          box('bga', 180, 446, 344, 'Sicher ist nur die Blutgasanalyse mit CO-Oximeter', 'z'); },
+    { id: 'pulsox', t: 'Pulsoximetrie', sub: 'Absorptionsspektren, Messprinzip und Fehlerquellen', h: 622, start: 'iso', sim: ['puls', 'Pulsoxymeter ausprobieren'],
+      svg: () => { const X = w => 34 + (w - 600) / 400 * 316, Y = e => 226 - Math.log10(e / 180) * 88;
+        // Takatani und Graham, Extinktion in 1/(cm·mol/l): [nm, O2-Hb, Desoxy-Hb]
+        const D = [[600, 3200, 14600], [605, 1860, 9496], [615, 1152, 5776], [625, 732, 4400], [635, 488, 3796], [645, 396, 3436], [655, 340, 3244], [665, 292, 3156], [675, 288, 3028], [685, 272, 2796], [695, 280, 2424], [705, 300, 1988], [715, 328, 1628], [725, 368, 1464], [735, 412, 1464], [745, 480, 1616], [755, 556, 1756], [765, 616, 1640], [775, 684, 1340], [785, 736, 1040], [795, 776, 964], [805, 880, 896], [815, 880, 880], [825, 952, 832], [835, 996, 820], [845, 1048, 820], [855, 1068, 820], [865, 1116, 820], [875, 1140, 848], [885, 1168, 832], [895, 1188, 884], [905, 1208, 896], [915, 1220, 924], [925, 1228, 860], [935, 1216, 848], [945, 1212, 756], [955, 1196, 704], [965, 1176, 616], [975, 1148, 552], [985, 1108, 424], [995, 1052, 372]];
+        const kv = n => D.map((d, i) => `${i ? 'L' : 'M'}${X(d[0]).toFixed(1)} ${Y(d[n]).toFixed(1)}`).join('');
+        const band = (k, w, c) => g(k, `<rect x="${X(w) - 9}" y="46" width="18" height="188" rx="4"/>`, 'bd ' + c), kopf = (k, w, a, b) => g(k, `<text x="${X(w)}" y="18" text-anchor="middle">${a}</text><text class="kl" x="${X(w)}" y="35" text-anchor="middle">${b}</text>`, 'f');
+        const pk = (w, e, c) => `<circle class="${c}" cx="${X(w)}" cy="${Y(e)}" r="5"/>`;
+        let puls = ''; for (let x = 10; x <= 350; x += 2) { const u = ((x - 10) % 85) / 85; puls += `L${x} ${(334 - 26 * (Math.exp(-(((u - .22) / .11) ** 2)) + .42 * Math.exp(-(((u - .5) / .13) ** 2)))).toFixed(1)}`; }
+        const R = r => 40 + (r - .4) / 1.6 * 280;
+        return band('rot', 660, 'rt') + band('ir', 940, 'nr') + [600, 700, 800, 900, 1000].map(w => `<path class="gr" d="M${X(w)} 46V234"/><text class="ft" x="${X(w)}" y="262" text-anchor="${w === 1000 ? 'end' : 'middle'}">${w}</text>`).join('') +
+          `<defs><linearGradient id="licht"><stop offset="0" stop-color="#F0442E"/><stop offset=".25" stop-color="#A3170F"/><stop offset=".42" stop-color="#4A1512"/><stop offset="1" stop-color="#55606A"/></linearGradient></defs><rect x="34" y="236" width="316" height="9" rx="4" fill="url(#licht)"/>` +
+          '<text class="ft" x="192" y="280" text-anchor="middle">Wellenlänge in nm</text><text class="ft" transform="rotate(-90 16 140)" x="16" y="140" text-anchor="middle">Absorption (logarithmisch)</text>' +
+          kopf('rot', 660, '660 nm', 'Rot') + kopf('iso', 805, '805 nm', 'isosbestisch') + kopf('ir', 940, '940 nm', 'Infrarot') +
+          g('iso', `<path class="li ge" d="M${X(808)} 42V${Y(890) - 8}"/>`, 'a') +
+          linie('hb', kv(2), 'dx') + g('hb', `<text class="tdx" x="${X(688)}" y="${Y(3700)}">Desoxy-Hb</text>`, 'f') +
+          linie('hbo', kv(1), 'ox') + g('hbo', `<text class="tox" x="${X(752)}" y="${Y(310)}">O₂-Hb</text>`, 'f') +
+          g('rot', pk(660, 3200, 'pdx') + pk(660, 318, 'pox') + `<text x="${X(660) + 14}" y="${Y(1000) + 5}">10-fach</text>`, 'f') +
+          g('ir', pk(940, 800, 'pdx') + pk(940, 1214, 'pox') + `<text x="${X(940)}" y="${Y(1214) - 14}" text-anchor="middle">1,5-fach</text>`, 'f') +
+          g('iso', `<circle class="pt2" cx="${X(808)}" cy="${Y(885)}" r="7"/>`, 'a') +
+          g('puls', `<path class="art" d="M10 334${puls}L350 334Z"/><rect class="gewebe" x="10" y="334" width="340" height="44"/><text x="180" y="361" text-anchor="middle">Gewebe, Vene: gleichbleibend</text>`, 'pu') + g('puls', '<text class="tox" x="10" y="302">Arterie: pulsiert, nur das zählt</text>', 'f') +
+          g('ratio', `<path class="li" d="M${R(.4)} 424H${R(2)}"/>` + [[.4, '100 %', '0,4'], [1, '85 %', '1'], [2, '50 %', '2']].map(([r, a, b]) => `<circle class="pt2" cx="${R(r)}" cy="424" r="5.5"/><text x="${R(r)}" y="411" text-anchor="middle">${a}</text><text class="kl" x="${R(r)}" y="446" text-anchor="middle">R = ${b}</text>`).join(''), 'f') + g('ratio', '<text class="kl" x="' + (R(1.5)) + '" y="411" text-anchor="middle">SpO₂</text><text class="kl" x="' + R(1.5) + '" y="446" text-anchor="middle">Rot : Infrarot</text>', 'f') +
+          box('co', 92, 484, 168, ['CO-Hb: Anzeige', 'falsch hoch'], 'k') + box('met', 268, 484, 168, ['Met-Hb: Anzeige', 'Richtung 85 %'], 'k') +
+          box('blau', 92, 541, 168, ['Methylenblau:', 'kurz falsch tief'], 'm') + box('stoer', 268, 541, 168, ['Bewegung, Kälte,', 'Zentralisation'], 'k') +
+          box('bga', 180, 594, 344, 'Sicher ist nur die Blutgasanalyse mit CO-Oxymeter', 'z'); },
       s: {
-        hb: ['Desoxyhämoglobin', 'Absorbiert im roten Licht deutlich mehr als oxygeniertes Hämoglobin. Deshalb sieht venöses Blut dunkel aus.'],
-        hbo: ['Oxyhämoglobin', 'Absorbiert mehr Infrarot und lässt rotes Licht durch.'],
-        rot: ['660 nm, rot', 'Hier ist der Unterschied zwischen den beiden Formen am größten.'],
-        ir: ['940 nm, infrarot', 'Zweite Wellenlänge. Aus dem Verhältnis der beiden pulsierenden Signale rechnet das Gerät die Sättigung, geeicht an Freiwilligen.'],
+        hb: ['Desoxyhämoglobin', 'Schluckt bei 660 nm rund zehnmal so viel rotes Licht wie oxygeniertes Hämoglobin. Deshalb sieht venöses Blut dunkel aus.'],
+        hbo: ['Oxyhämoglobin', 'Lässt rotes Licht fast ungehindert durch, deshalb ist arterielles Blut hellrot. Im Infraroten absorbiert es etwas mehr als Desoxyhämoglobin.'],
+        rot: ['660 nm, rot', 'Hier unterscheiden sich die beiden Formen um den Faktor 10. Sinkt die Sättigung, wird vor allem das rote Signal stärker.'],
+        ir: ['940 nm, infrarot', 'Hier ist es umgekehrt: Oxyhämoglobin absorbiert etwa 1,5-mal so viel. Dieses Signal dient als Vergleich, damit Fingerdicke und Hautfarbe möglichst wenig stören.'],
         iso: ['Isosbestischer Punkt', 'Bei etwa 805 nm absorbieren beide Formen gleich stark. Dort misst man die Gesamtmenge Hämoglobin, unabhängig von der Sättigung.'],
-        co: ['CO-Hämoglobin', 'Absorbiert fast wie Oxyhämoglobin und wird mitgezählt. Das Pulsoxymeter zeigt trotz schwerer Vergiftung normale Werte.'],
-        met: ['Met-Hämoglobin', 'Absorbiert bei beiden Wellenlängen stark. Die Anzeige läuft gegen etwa 85 %, unabhängig vom wahren Wert. Antidot ist Methylenblau.'],
-        blau: ['Farbstoffe', 'Methylenblau, Indozyaningrün und Indigokarmin lassen den angezeigten Wert kurz abstürzen, ohne dass sich etwas geändert hat.'],
-        stoer: ['Störungen', 'Bewegung, Zittern, Kälte, Zentralisation und Vasopressoren schwächen das pulsatile Signal. Nagellack und starkes Fremdlicht stören ebenfalls.'],
-        puls: ['Pulsatiler Anteil', 'Das Gerät zieht den gleichbleibenden Anteil von Gewebe und venösem Blut ab und rechnet nur mit dem pulsierenden Rest. Ohne Puls keine Messung.'],
-        bga: ['Blutgasanalyse', 'Nur das CO-Oximeter im Labor misst die einzelnen Hämoglobinformen und damit die echte Sättigung.']
+        puls: ['Pulsatiler Anteil', 'Nur das arterielle Blut schwankt mit dem Herzschlag. Das Gerät trennt diesen Anteil vom gleichbleibenden Rest aus Gewebe und venösem Blut. Ohne Puls keine Messung.'],
+        ratio: ['Quotient R', 'R vergleicht den pulsatilen Anteil bei Rot mit dem bei Infrarot. R 0,4 entspricht 100 %, R 1 entspricht 85 %, R 2 entspricht 50 %. Die Zuordnung stammt aus Messungen an gesunden Freiwilligen, unter etwa 70 bis 75 % ist sie ungenau.'],
+        co: ['CO-Hämoglobin', 'Wird wie Oxyhämoglobin mitgezählt: Die Anzeige entspricht etwa der Summe aus O2-Hb und CO-Hb. Im Tierversuch zeigte sie noch über 90 %, als nur noch 30 % O2-Hb übrig waren.'],
+        met: ['Met-Hämoglobin', 'Absorbiert Rot und Infrarot ähnlich stark, R geht gegen 1. Ab etwa 35 % Met-Hb bleibt die Anzeige bei rund 85 % stehen, auch wenn die echte Sättigung weiter fällt. Antidot ist Methylenblau.'],
+        blau: ['Farbstoffe', 'Methylenblau, Indozyaningrün und Indigokarmin lassen den angezeigten Wert für Minuten abstürzen, ohne dass sich die Sättigung geändert hat.'],
+        stoer: ['Störungen', 'Bewegung, Zittern, Kälte, Zentralisation und Vasopressoren schwächen oder überlagern das pulsatile Signal. Nagellack und starkes Fremdlicht können ebenfalls stören.'],
+        bga: ['CO-Oxymetrie', 'Misst mit vielen Wellenlängen jede Hämoglobinform einzeln und damit den echten Anteil an O2-Hb. Eine BGA, die die Sättigung nur aus dem pO2 berechnet, erkennt CO-Hb nicht.']
       },
-      q: 'Wellenlängen, CO-Hb und Met-Hb: Wikipedia Pulse oximetry, Werte des isosbestischen Punkts aus dem Buch. Kurvenverlauf schematisch, keine Messdaten.' },
+      q: 'Spektren: Messwerte von Takatani und Graham (omlc.org). R-Werte: LITFL Part One, Pulse Oximetry. CO-Hb: Barker und Tremper 1987 (PMID 3578881). Met-Hb: Barker 1989 (PMID 2912291). Farbstoffe: Jubran 1999 (doi 10.1186/cc341). Pulswelle schematisch, Störungen und berechnete Sättigung: Fachwissen.' },
     { id: 'ctg', t: 'CTG-Dezelerationen', sub: 'Früh, spät und variabel: Form, Ursache und Bedeutung', h: 480, start: 'spaet',
       svg: () => { const zeile = (k, y, dec, lab) => `<path class="gr" d="M8 ${y}H352"/>` + welle(k, 8, 352, y, dec, 'kv') + `<path class="gr" d="M8 ${y + 50}H352"/>` + welle('wehe', 8, 352, y + 50, [[15, 110, 30], [15, 258, 30]], 'kv4') + txt(k, 8, y + 78, lab);
         return '<text class="ft" x="8" y="20">Herzfrequenz oben, Wehen unten</text>' +
