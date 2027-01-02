@@ -119,6 +119,11 @@ h2.offen{color:var(--blau)}
 .tief{border-left:4px solid var(--gut);padding:2px 0 2px 12px;margin:12px 0;font-size:17px}
 .tief b{display:block}.tief small{display:block;font-size:15px;color:var(--grau);margin-top:3px}
 .hinw b{display:block}.hinw small{display:block;font-size:15px;color:var(--grau);margin-top:3px}
+/* Buchtext immer mit eigener Überschrift, damit er von meinen Ergänzungen zu unterscheiden ist */
+.buchtext{margin:12px 0}
+.buchtext>b{display:block;font-size:15px;color:var(--grau);letter-spacing:.02em;margin-bottom:2px}
+.hinw.korr{border-left-width:5px}
+.hinw.korr+.tief+.buchtext,.hinw.korr+.buchtext{border-left:4px solid var(--linie);padding:2px 0 2px 12px}
 details.klapp{border-top:1px solid var(--linie);padding:4px 0}
 details.klapp>summary{cursor:pointer;font-weight:600;color:var(--blau);padding:9px 0;list-style:none}
 details.klapp>summary::-webkit-details-marker{display:none}
@@ -240,7 +245,7 @@ a{color:var(--blau)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 
 /* Abkürzungen mit Erklärung */
-abbr.ab{text-decoration:none;border-bottom:1px dotted var(--grau);cursor:help}
+abbr.ab{text-decoration:none;border:0;cursor:help}
 .ae{color:var(--grau);font-size:.88em;white-space:nowrap}
 
 /* Auswertung */

@@ -41,3 +41,4 @@ Der Parser steht in `core.js`, ein erfundenes Beispiel in `tests/test.js`. Notiz
 `node tests/test.js`. Bei Änderungen an App-Dateien die Cache-Version in `sw.js` erhöhen.
 
 Schrift: Atkinson Hyperlegible Next, SIL Open Font License (`fonts/OFL.txt`).
+- Antwortkarte (`buchtext`): Korrigiert eine Notiz die Buchlösung (`!` oder `~`), nennt die Kopfzeile beides („Laut Buch: … Nach heutigem Stand: …“), und die Reihenfolge ist „Das gilt“, „Warum“, „Das steht im Buch“. Sonst steht der Buchtext zuerst. Der Buchtext trägt immer die Überschrift „Das steht im Buch“ (`buchBlock`), meine Ergänzungen tragen ihre Belegstufe: A an Quelle geprüft, K am Leitlinienkompendium geprüft, B Fachwissen, C Vermutung.
