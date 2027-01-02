@@ -28,9 +28,10 @@
         q = { n: +m[1], p: +m[2] || 0, t: m[3], a: [], s: D.abs.length - 1 }; a = null; st = pa = null; last = [q, 't'];
         D.q.push(q); if (D.abs.length) D.abs[D.abs.length - 1].q.push(q); continue;
       }
-      if (q && (m = l.match(/^([a-e])([+-])\s+(.*)/))) { a = { id: q.n + m[1], k: m[1], r: m[2] === '+', t: m[3], c: '', h: '', q }; q.a.push(a); D.byId[a.id] = a; last = [a, 't']; continue; }
+      if (q && (m = l.match(/^([a-e])([+-])\s+(.*)/))) { a = { id: q.n + m[1], k: m[1], r: m[2] === '+', t: m[3], c: '', h: '', v: '', q }; q.a.push(a); D.byId[a.id] = a; last = [a, 't']; continue; }
       if (a && (m = l.match(/^\s+>\s?(.*)/))) { a.c = m[1]; last = [a, 'c']; continue; }
       if (a && (m = l.match(/^\s+!\s?(.*)/))) { a.h = m[1]; last = [a, 'h']; continue; }   // redaktioneller Hinweis
+      if (a && (m = l.match(/^\s+\+\s?(.*)/))) { a.v = m[1]; last = [a, 'v']; continue; }   // Vertiefung: das Warum, nicht aus dem Buch
       if (st && (m = l.match(/^(n|zit|txt|fazit):\s*(.*)/))) { st[m[1]] = m[2]; last = [st, m[1]]; continue; }
       if (pa && (m = l.match(/^>>\s*(.*)/))) { pa.merk = m[1]; continue; }
       if (pa && (m = l.match(/^@\s*(.*)/))) { pa.re = m[1]; continue; }

@@ -29,6 +29,7 @@ b+ x
   > .
 c+ x
   > .
+  + [B] Weil das so ist.
 d+ x
   > .
 e+ x
@@ -43,7 +44,7 @@ fazit: F
 Farbe | rot | gelb`;
 const D = C.parse(TXT), H = 20000;
 (async () => {
-  await t('Einlesen', () => { assert.equal(D.q.length, 2); assert.equal(D.q[0].p, 4); assert.equal(D.byId['1a'].c, 'Ja.\n1. eins\n2. zwei'); assert.equal(D.byId['1b'].r, false); assert.deepEqual(C.notiz(D.byId['1b'].h), { st: 'A', x: true, alt: false, t: 'Es gibt blaue', q: 'Atlas' }); assert.equal(D.st[0].fazit, 'F'); assert.deepEqual(D.pa[0].z, [['Farbe', 'rot', 'gelb']]); assert.throws(() => C.parse('hallo')); });
+  await t('Einlesen', () => { assert.equal(D.q.length, 2); assert.equal(D.q[0].p, 4); assert.equal(D.byId['1a'].c, 'Ja.\n1. eins\n2. zwei'); assert.equal(D.byId['1b'].r, false); assert.deepEqual(C.notiz(D.byId['1b'].h), { st: 'A', x: true, alt: false, t: 'Es gibt blaue', q: 'Atlas' }); assert.deepEqual(C.notiz(D.byId['2c'].v), { st: 'B', x: false, alt: false, t: 'Weil das so ist.', q: '' }); assert.equal(D.byId['2d'].v, ''); assert.equal(D.st[0].fazit, 'F'); assert.deepEqual(D.pa[0].z, [['Farbe', 'rot', 'gelb']]); assert.throws(() => C.parse('hallo')); });
   await t('Wiedervorlage', () => {
     const S = C.leer(); let r = C.grade(S, 'a', true, true, { today: H }); assert.equal(r.due, H + 7);
     r = C.grade(S, 'a', true, true, { today: H + 7 }); assert.equal(r.due, H + 23);

@@ -69,6 +69,7 @@
   }
   const quellen = q => (/https:/.test(q) ? 'Quelle: ' : '') + q.split(/;\s+/).map(s => { const m = s.match(/^(.*?),?\s*(https:\/\/\S+)$/); return m ? `<a target="_blank" rel="noopener" href="${esc(m[2])}">${T(m[1] || m[2])}</a>` : T(s); }).join('; ');
   const note = a => { const n = C.notiz(a.h); return n ? `<div class="hinw"><b>${n.alt ? 'Buchlösung heute überholt' : n.x ? 'Buchlösung vermutlich falsch' : 'Notiz zum Buchtext'}</b>${T(n.t)}${n.alt ? ' In der Prüfung kann noch die Antwort aus dem Buch erwartet werden.' : ''}${n.q ? `<small>${quellen(n.q)}</small>` : ''}${n.st ? `<small>${{ A: 'An Quelle geprüft', B: 'Fachwissen, nicht an Quelle geprüft', C: 'Vermutung' }[n.st] || 'Belegstufe ' + n.st}</small>` : ''}</div>` : ''; };
+  const tiefer = a => { const n = C.notiz(a.v); return n ? `<div class="tief"><b>Warum</b>${T(n.t)}${n.q ? `<small>${quellen(n.q)}</small>` : ''}<small>${{ A: 'An Quelle geprüft', B: 'Fachwissen, nicht an Quelle geprüft', C: 'Vermutung' }[n.st] || 'Ergänzung dieser App'}, nicht aus dem Buch</small></div>` : ''; };
   const strittig = a => { const n = C.notiz(a.h); return !!(n && n.x); };
   const rx = {}; const hat = (re, s) => re && (rx[re] || (rx[re] = new RegExp(re, 'i'))).test(s);
   // Zuordnung: erst die Frage, dann die Aussage; der Kommentar nur über die engeren Stichwörter rk. rn schließt aus.
@@ -77,7 +78,7 @@
   const absVon = q => D.abs[q.s];
   // „Siehe Antwort a“ steht im Buch neben a, hier nicht: Text dazuholen
   const siehe = a => { const m = (a.c || '').match(/^Siehe Antwort ([a-e])\b/), b = m && a.q.a.find(x => x.k === m[1]); return b ? `<div class="siehe"><small>Antwort ${b.k}: ${T(b.t)}</small>${komm(b)}</div>` : ''; };
-  const andere = a => `<details class="klapp andere"><summary>Die anderen ${a.q.a.length - 1} Antworten mit Erklärung</summary>${a.q.a.filter(x => x !== a).map(x => `<div class="aus"><div class="t"><b>${x.k}</b><p lang="de">${T(x.t)}</p>${stern(x.id, 'Aussage')}</div><div class="erkl">${wf(x.r)}${note(x)}${komm(x)}</div></div>`).join('')}</details>`;
+  const andere = a => `<details class="klapp andere"><summary>Die anderen ${a.q.a.length - 1} Antworten mit Erklärung</summary>${a.q.a.filter(x => x !== a).map(x => `<div class="aus"><div class="t"><b>${x.k}</b><p lang="de">${T(x.t)}</p>${stern(x.id, 'Aussage')}</div><div class="erkl">${wf(x.r)}${note(x)}${komm(x)}${tiefer(x)}</div></div>`).join('')}</details>`;
   // Schaubild zur Aussage, fest zugeordnet in der Inhaltsdatei
   const bildVon = a => { const z = D.bi[a.id] || D.bi[a.q.n]; return z && Bild.by[z.b] ? z : null; };
   const bildInnen = (id, k) => { const b = Bild.by[id], x = b.s[k[0]] || b.s[b.start]; return `<p class="btext" role="status"><b>${T(x[0])}.</b> ${T(x[1])}</p>`; };
@@ -195,7 +196,7 @@
   }
   const antwortText = ({ a, ok, sure, anders }, klein) => `<p class="stamm">${ST(a.q.t)}</p><p class="aussage" lang="de" style="font-size:21px">${T(a.t)}</p>
       <div class="urteil ${ok ? 'gut' : 'weg'}" role="status">${I(ok ? 'ja' : 'nein')}<div>${anders ? 'Anders als im Buch, zählt nicht als Fehler.' : ok ? (sure ? 'Stimmt.' : 'Richtig geraten.') : (sure ? 'Sicher, aber falsch.' : 'Daneben.')} ${anders ? 'Buchlösung: ' : 'Die Aussage ist '}${a.r ? 'richtig' : 'falsch'}.<small>${klein}</small></div></div>
-      ${note(a)}${komm(a)}${siehe(a)}${bildVon(a) ? bild(bildVon(a).b, bildVon(a).k) : ''}`;
+      ${note(a)}${komm(a)}${tiefer(a)}${siehe(a)}${bildVon(a) ? bild(bildVon(a).b, bildVon(a).k) : ''}`;
   function zeigAntwort(x) {
     const a = x.a;
     rahmen(`${antwortText(x, x.wann)}
@@ -225,7 +226,7 @@
   function frage(n) {
     const q = D.q.find(q => q.n === n), i = D.q.indexOf(q);
     auf(`<p class="leise" style="margin:0 0 4px">Frage ${q.n}, Seite ${q.p}, ${T(absVon(q).t)}</p><div style="display:flex;gap:10px"><h1 style="flex:1;font-size:25px" lang="de">${ST(q.t)}</h1>${stern(q.n, 'Frage')}</div><div class="reihe" style="margin:16px 0"><button class="kn blau" data-qlern="${q.n}">Diese Frage lernen</button><button class="kn" data-alleauf>Alle Erklärungen zeigen</button></div>
-      ${q.a.map(a => `<div class="aus"><div class="t"><b>${a.k}</b><p lang="de">${T(a.t)}</p>${stern(a.id, 'Aussage')}</div><details class="klapp" style="border:0;margin-left:26px" ${marken(a.id).length ? 'open' : ''}><summary>Antwort</summary>${note(a)}${wf(a.r)} ${komm(a)}<div class="werk">${helfer(a, true)}</div></details></div>`).join('')}
+      ${q.a.map(a => `<div class="aus"><div class="t"><b>${a.k}</b><p lang="de">${T(a.t)}</p>${stern(a.id, 'Aussage')}</div><details class="klapp" style="border:0;margin-left:26px" ${marken(a.id).length ? 'open' : ''}><summary>Antwort</summary>${note(a)}${wf(a.r)} ${komm(a)}${tiefer(a)}<div class="werk">${helfer(a, true)}</div></details></div>`).join('')}
       <div class="reihe">${i > 0 ? `<button class="kn" data-q="${D.q[i - 1].n}">Frage ${D.q[i - 1].n}</button>` : ''}${i < D.q.length - 1 ? `<button class="kn" data-q="${D.q[i + 1].n}">Frage ${D.q[i + 1].n}</button>` : ''}</div>`);
   }
   function studie(id) { const s = D.st.find(s => s.id === id); auf(`<h1 style="font-size:25px" lang="de">${T(s.t)}</h1>${s.n ? `<p class="leise" style="margin-top:8px">${esc(s.n)}</p>` : ''}<p class="merk" style="margin-top:16px">${T(s.fazit)}</p><h2>Zusammenfassung (englisch)</h2><p lang="en">${esc(s.txt)}</p><p class="quelle">${esc(s.zit)}</p>`); }
