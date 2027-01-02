@@ -21,8 +21,8 @@
       if ((m = l.match(/^=ABSCHNITT\s+(\S+)\s*\|\s*(.*)/))) { D.abs.push({ id: m[1], t: m[2], k: m[1].split('.')[0], q: [] }); q = a = null; continue; }
       if ((m = l.match(/^#STUDIE\s+(\S+)\s*\|\s*(.*)/))) { st = { id: m[1], t: m[2], n: '', zit: '', txt: '', fazit: '' }; D.st.push(st); q = a = pa = null; continue; }
       if ((m = l.match(/^#PAAR\s+(\S+)\s*\|\s*(.*?)\s*\|\s*(.*)/))) { pa = { id: m[1], a: m[2], b: m[3], merk: '', re: '', z: [] }; D.pa.push(pa); q = a = st = null; continue; }
-      if (/^#WORT/.test(l)) { sw = true; bi = pr = false; q = a = st = pa = last = null; continue; }            // Erklärungen zu gemerkten Stichwörtern: „Wort | Text || Quelle“
-      if (sw && (m = l.match(/^([^|#][^|]*)\|\s*(.*)$/))) { const w = m[1].trim(); D.sw[norm(w)] = { w, t: m[2].trim() }; last = [D.sw[norm(w)], 't']; continue; }
+      if (/^#WORT/.test(l)) { sw = true; bi = pr = false; q = a = st = pa = last = null; continue; }            // Erklärungen zu gemerkten Stichwörtern: „Wort | Text || Quelle“, mit Karte und Überschrift „Wort @338a: Titel | …“
+      if (sw && (m = l.match(/^([^|#][^|]*)\|\s*(.*)$/))) { const k = m[1].trim().match(/^(.*?)(?:\s+@(\d+[a-e])(?::\s*(.+))?)?$/), w = k[1]; D.sw[norm(w)] = { w, t: m[2].trim(), a: k[2] || '', ti: k[3] || '' }; last = [D.sw[norm(w)], 't']; continue; }
       if (/^#PRUEF/.test(l)) { pr = true; bi = sw = false; q = a = st = pa = last = null; continue; }            // Ergebnisse zu „Sicher?“: „318c 2027-01-02T16:30 [A] Text || Quelle“
       if (pr && (m = l.match(/^(\d+[a-e])\s+(\d{4}-\d\d-\d\d(?:T\d\d:\d\d)?)\s+(.+)$/))) { D.pr[m[1]] = { t: Date.parse(m[2].length > 10 ? m[2] + 'Z' : m[2]), h: m[3].trim() }; last = [D.pr[m[1]], 'h']; continue; }
       if (/^#BILDER/.test(l)) { bi = true; sw = pr = false; q = a = st = pa = last = null; continue; }                       // feste Zuordnung: „10a pyruvat anaerob,laktat“ oder „10 pyruvat“ für die ganze Frage

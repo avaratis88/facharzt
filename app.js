@@ -80,7 +80,9 @@
   const note = a => { const n = C.notiz(a.h); if (!n) return ''; const korr = korrigiert(a);
     return `<div class="hinw${korr ? ' korr' : ''}"><b>${!korr ? 'Notiz zum Buchtext' : 'Das gilt' + (n.alt ? ' heute' : '') + (n.wohl ? ' vermutlich' : '')}</b><span class="komm" data-a="${a.id}" data-f="n">${markHtml(a.id, 'n', n.t)}</span>${n.alt ? ' In der Prüfung kann noch die Antwort aus dem Buch erwartet werden.' : ''}${beleg(n)}</div>`; };
   const tiefer = a => { const n = C.notiz(a.v); return n ? `<div class="tief"><b>Warum</b><span class="komm" data-a="${a.id}" data-f="v">${markHtml(a.id, 'v', n.t)}</span>${beleg(n)}</div>` : ''; };
-  const wortBlock = a => wliste().filter(([, x]) => x.a === a.id && D.sw[C.norm(x.q)]).map(([, x]) => { const e = D.sw[C.norm(x.q)], n = C.notiz(e.t); return `<div class="tief"><b>${esc(e.w)}</b>${T(n.t)}${beleg(n, '. Dein Stichwort.')}</div>`; }).join('');
+  /* Erklärung zu einem gemerkten Wort. Nennt sie eine Karte (e.a), gilt sie nur dort: „Dies“ an einer anderen Karte meint etwas anderes. */
+  const erklaert = (q, aid) => { const e = D.sw[C.norm(q)]; return e && !(aid && e.a && aid !== e.a) ? e : null; };
+  const wortBlock = a => wliste().map(([, x]) => [x, erklaert(x.q, x.a)]).filter(([x, e]) => e && (x.a || e.a) === a.id).map(([, e]) => { const n = C.notiz(e.t); return `<div class="tief"><b>${esc(e.ti || e.w)}</b>${T(n.t)}${beleg(n, '. Dein Stichwort.')}</div>`; }).join('');
   /* „Sicher?“: Jeff merkt eine Aussage zum Nachprüfen vor (S.p), das Ergebnis kommt mit der Inhaltsdatei (D.pr). z = vorgemerkt am, g = Ergebnis gesehen. */
   const zweifel = id => { const p = S.p[id]; return p && !p.del ? p : null; };
   const ergebnisDa = id => { const p = zweifel(id), e = D.pr[id]; return !!e && (!p || e.t >= p.z); };
@@ -178,7 +180,7 @@
     app.innerHTML = `<div class="kopf"><h1>Gemerkt</h1></div>` + (n ? `<div class="seg sechs">${[['alle', 'Alle'], ['h', 'Stellen'], ['a', 'Aussagen'], ['q', 'Fragen'], ['w', 'Unklar'], ['p', 'Prüfen']].map(([k, t]) => `<button data-sf="${k}" aria-pressed="${sf === k}">${t}</button>`).join('')}</div>
       ${rest ? '<button class="kn blau breit" data-sternlern style="margin-bottom:18px">Gemerktes lernen</button>' : ''}${neuErkl() ? `<button class="etikett" data-sf="w" style="margin-bottom:18px">${neuErkl()} neue ${neuErkl() === 1 ? 'Erklärung' : 'Erklärungen'}<small>zu deinen offenen Wörtern</small></button>` : ''}${neu ? `<button class="etikett" data-sf="p" style="margin-bottom:18px">${neu} ${neu === 1 ? 'Aussage' : 'Aussagen'} nachgeprüft<small>die du mit „Sicher?“ vorgemerkt hast</small></button>` : ''}` +
       (z('p') && ps.length ? `<h2 class="offen">Zum Nachprüfen</h2><p class="leise" style="margin-top:0">${(o => o ? `${o} ${o === 1 ? 'Aussage wartet' : 'Aussagen warten'}. Sag Claude im Chat Bescheid, dann wird recherchiert. Die Antwort steht danach hier und an der Karte.` : 'Alles nachgeprüft.')(ps.filter(offenP).length)}</p>` + ps.map(id => { const a = D.byId[id], da = ergebnisDa(id); return `<div class="zeile offen" style="cursor:default"><span><b>${T(a.t)}</b><small>${T(a.q.t)}</small><small>Frage ${a.q.n}${a.k}, vorgemerkt am ${tag(S.p[id].z)}, ${da ? (S.p[id].g ? 'nachgeprüft' : '<b>neu nachgeprüft</b>') : 'noch offen'}</small></span><button class="kn text" data-zkarte="${id}">Karte</button><button class="kn text" data-zlos="${id}">Weg</button></div>${da ? pruefBlock(a) : ''}`; }).join('') : '') +
-      (z('w') && ws.length ? `<h2 class="offen">Nicht verstanden</h2><p class="leise" style="margin-top:0">Wörter und Stellen, die dir unklar waren. Sag Claude im Chat Bescheid, dann kommt eine Erklärung dazu; sie steht danach hier und an der Karte.</p>` + ws.map(([k, x]) => { const e = D.sw[C.norm(x.q)]; return `<div class="zeile offen" style="cursor:default"><span><b>${I('frag')} ${esc(x.q)}</b><small>${e ? (x.g ? 'Erklärt' : '<b>Neu erklärt</b>') : 'Noch ohne Erklärung'} · gemerkt am ${tag(+k)}${x.a && D.byId[x.a] ? ', Frage ' + D.byId[x.a].q.n : ''}</small></span><button class="kn text" data-hinw="${esc(x.q)}"${x.a ? ` data-hinwa="${esc(x.a)}"` : ''}>${e ? 'Lesen' : 'Treffer'}</button><button class="kn text" data-wlos="${k}">Weg</button></div>`; }).join('') : '') +
+      (z('w') && ws.length ? `<h2 class="offen">Nicht verstanden</h2><p class="leise" style="margin-top:0">Wörter und Stellen, die dir unklar waren. Sag Claude im Chat Bescheid, dann kommt eine Erklärung dazu; sie steht danach hier und an der Karte.</p>` + ws.map(([k, x]) => { const e = erklaert(x.q, x.a), zu = x.a || (e && e.a); return `<div class="zeile offen" style="cursor:default"><span><b>${I('frag')} ${esc(x.q)}</b><small>${e ? (x.g ? 'Erklärt' : '<b>Neu erklärt</b>') : 'Noch ohne Erklärung'} · gemerkt am ${tag(+k)}${zu && D.byId[zu] ? ', Frage ' + D.byId[zu].q.n : ''}${e && e.ti ? '<br>' + esc(e.ti) : ''}</small></span><button class="kn text" data-hinw="${esc(x.q)}"${x.a ? ` data-hinwa="${esc(x.a)}"` : ''}>${e ? 'Lesen' : 'Treffer'}</button><button class="kn text" data-wlos="${k}">Weg</button></div>`; }).join('') : '') +
       (z('alle') && rest && ws.length + ps.length ? '<h2>Nur gemerkt</h2>' : '') +
       (z('h') ? hs.map(([, h]) => { const a = D.byId[h.a]; return `<button class="zeile" data-q="${a.q.n}"><span><span class="komm"><mark>${esc(h.q)}</mark></span><small>${T(a.q.t)}, Seite ${a.q.p}</small></span>${I('pf', 'pfeil')}</button>`; }).join('') : '') +
       (z('a') ? as.map(auZeile).join('') : '') + (z('q') ? qs.map(frZeile).join('') : '')
@@ -423,15 +425,17 @@
       ${w.length ? w.map(x => `<button class="zeile" data-hinw="${esc(x)}"><span><b>${esc(x)}</b></span>${I('pf', 'pfeil')}</button>`).join('') : '<p style="margin-top:14px">Hier findet die App kein Stichwort. Markier im Text ein Wort, dann erscheint der Knopf „Hinweise“.</p>'}
       <p class="leise" style="margin-top:14px">Oder markier im Text ein beliebiges Wort, dann erscheint derselbe Knopf.</p>`);
   }
-  const neuErkl = () => wliste().filter(([, x]) => !x.g && D.sw[C.norm(x.q)]).length;
+  const neuErkl = () => wliste().filter(([, x]) => !x.g && erklaert(x.q, x.a)).length;
   function wliste() { return Object.entries(S.w || {}).filter(([, x]) => !x.del).sort((a, b) => b[0] - a[0]); }   // Schlüssel = Zeitpunkt des Merkens
   function hinweise(w, aid) {
     const n = C.norm(w), sperr = R && !lern.hidden && R.q[R.i] ? R.q[R.i].q.n : 0, gr = w.toUpperCase();
-    const erkl = D.sw[n];
-    for (const [k, x] of wliste()) if (C.norm(x.q) === n && !x.g && erkl) { S.w[k] = { ...x, g: 1, t: Date.now() }; save(); }
+    const erkl = erklaert(w, aid);
+    for (const [k, x] of wliste()) if (C.norm(x.q) === n && !x.g && erkl && erklaert(x.q, x.a)) { S.w[k] = { ...x, g: 1, t: Date.now() }; save(); }
     const ab = Abk && Abk.A && (Abk.A[gr] || Abk.A[w] || Abk.A[w.replace(/\s/g, '')]);
     const tr = [], offen = [];
-    for (const q of D.q) {
+    const nur = erkl && D.byId[erkl.a];   // vieldeutiges Wort wie „Dies“: nur die gemeinte Karte, keine Zufallstreffer
+    if (nur) { if (nur.q.n !== sperr) tr.push(nur); }
+    else for (const q of D.q) {
       if (q.n === sperr) continue;
       let tref = false;
       for (const a of q.a) {
@@ -444,9 +448,9 @@
     const si = SIMS.filter(x => C.norm(x.t + ' ' + x.sub).includes(n));
     const schon = wliste().some(([, x]) => C.norm(x.q) === n);
         auf(`<h1 style="font-size:25px">${esc(w)}</h1>
-      ${erkl ? `<div class="tief" style="margin-top:14px"><b>Erklärung zu deinem Stichwort</b>${T(C.notiz(erkl.t).t)}${beleg(C.notiz(erkl.t))}</div>` : ''}
+      ${erkl ? `<div class="tief" style="margin-top:14px"><b>${erkl.ti ? esc(erkl.ti) : 'Erklärung zu deinem Stichwort'}</b>${T(C.notiz(erkl.t).t)}${beleg(C.notiz(erkl.t))}</div>` : ''}
       ${ab ? `<p class="merk" style="margin-top:14px">${esc(ab)}</p>` : ''}
-      ${tr.length ? `<h2>Dazu hast du schon gelernt</h2>${tr.slice(0, 8).map(auZeile).join('')}${tr.length > 8 ? `<p class="leise">${tr.length - 8} weitere Fundstellen.</p>` : ''}` : ''}
+      ${tr.length ? `<h2>${nur ? 'Die Karte dazu' : 'Dazu hast du schon gelernt'}</h2>${tr.slice(0, 8).map(auZeile).join('')}${tr.length > 8 ? `<p class="leise">${tr.length - 8} weitere Fundstellen.</p>` : ''}` : ''}
       ${offen.length ? `<h2>Kommt noch</h2><p class="leise" style="margin-top:0">Diese Fragen hast du noch nicht beantwortet, deshalb steht hier nur, wo das Stichwort vorkommt.</p>${offen.slice(0, 6).map(frZeile).join('')}${offen.length > 6 ? `<p class="leise">und ${offen.length - 6} weitere.</p>` : ''}` : ''}
       ${bi.length ? `<h2>Schaubilder</h2>${bi.map(b => `<button class="zeile" data-schau="${b.id}"><span><b>${T(b.t)}</b><small>${T(b.sub)}</small></span>${I('pf', 'pfeil')}</button>`).join('')}` : ''}
       ${si.length ? `<h2>Simulatoren</h2>${si.map(x => `<button class="zeile" data-sim="${x.id}"><span><b>${T(x.t)}</b><small>${T(x.sub)}</small></span>${I('pf', 'pfeil')}</button>`).join('')}` : ''}

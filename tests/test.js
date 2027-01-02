@@ -73,7 +73,7 @@ const D = C.parse(TXT), H = 20000;
     const d = C.parse(TXT + '\n#BILDER\n1a pyruvat pdh,ldh\n2 pyruvat\n'); assert.deepEqual(d.bi['1a'], { b: 'pyruvat', k: ['pdh', 'ldh'] }); assert.equal(d.bi['2'].b, 'pyruvat');
   });
   await t('Sicher? Vormerkung und Ergebnis', () => {
-    const d = C.parse(TXT + '\n#BILDER\n1a pyruvat\n#PRUEF\n1a 2027-01-02T16:30 [A] Geprüft || Quelle\n  zweite Zeile\n#WORT\nKern | [B] x\n'); assert.equal(d.pr['1a'].t, Date.UTC(2027, 0, 2, 16, 30)); assert.match(d.pr['1a'].h, /^\[A\] Geprüft/); assert.equal(Object.keys(d.pr).length, 1); assert.equal(d.sw.kern.w, 'Kern'); assert.equal(d.bi['1a'].b, 'pyruvat');
+    const d = C.parse(TXT + '\n#BILDER\n1a pyruvat\n#PRUEF\n1a 2027-01-02T16:30 [A] Geprüft || Quelle\n  zweite Zeile\n#WORT\nKern | [B] x\n'); assert.equal(d.pr['1a'].t, Date.UTC(2027, 0, 2, 16, 30)); assert.match(d.pr['1a'].h, /^\[A\] Geprüft/); assert.equal(Object.keys(d.pr).length, 1); assert.equal(d.sw.kern.w, 'Kern'); { const e = C.parse(TXT + '\n#WORT\nDies hier @338a: Chlorid | [B] Text || Q\n').sw[C.norm('Dies hier')]; assert.deepEqual([e.w, e.a, e.ti, e.t], ['Dies hier', '338a', 'Chlorid', '[B] Text || Q']); } assert.equal(d.bi['1a'].b, 'pyruvat');
     const A = C.leer(), B = C.leer(); A.p['1a'] = { z: 5, t: 5 }; B.p['1a'] = { z: 5, t: 9, g: 1 }; assert.equal(C.merge(A, B).p['1a'].g, 1); const alt = C.leer(); delete alt.p; assert.deepEqual(C.merge(alt, A).p, A.p);
     assert.deepEqual([C.notiz('[A!?] T').wohl, C.notiz('[A!~?] T').alt, C.notiz('[A!] T').wohl, C.notiz('[C] T').wohl, C.notiz('T').t], [true, true, false, true, 'T']);
   });
