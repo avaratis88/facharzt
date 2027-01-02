@@ -135,7 +135,7 @@
       <button class="etikett" data-runde>5-Minuten-Runde<small>${neu ? 'Neue Aussagen, Kapitel gemischt' + (due.length ? ', dazu ' + due.length + ' zur Wiederholung' : '') : due.length ? due.length + (due.length === 1 ? ' Aussage' : ' Aussagen') + ' zur Wiederholung' : 'Heute ist nichts fällig'}</small></button>
       <div style="margin-top:22px">
       ${nq ? `<button class="zeile" data-weiter><span><b>${bb ? 'Weiter im Buch' : 'Der Reihe nach lernen'}</b><small>ab Frage ${nq.n}, Seite ${nq.p}, ${T(absVon(nq).t)}</small></span>${I('pf', 'pfeil')}</button>` : ''}
-      <button class="zeile" data-ber><span><b>Seitenbereich lernen</b><small>${berLetzt() ? 'Zuletzt Seite ' + berLetzt().join(' bis ') : 'Von Seite A bis B, der Rest bleibt, wie er ist'}</small></span>${I('pf', 'pfeil')}</button>
+      <button class="zeile" data-fwahl><span><b>Fragen auswählen</b><small>${wahlLetzt() ? 'Zuletzt ' + esc(kurz(wahlLetzt())) : 'Bereiche und einzelne, z. B. 1-25, 40, 57'}</small></span>${I('pf', 'pfeil')}</button>
       ${X.length ? `<button class="zeile" data-risk><span><b>Sicher, aber falsch</b><small>Hier täuscht dich dein Gefühl</small></span><span class="zahl" style="flex:none">${X.length}</span>${I('pf', 'pfeil')}</button>` : ''}
       ${sicher ? `<button class="zeile" data-sicher><span><b>Sicher Gewusstes wiederholen</b><small>Nur wenn du willst, kommt sonst nicht mehr dran</small></span><span class="zahl" style="flex:none">${sicher}</span>${I('pf', 'pfeil')}</button>` : ''}
       ${sicher >= alle ? `<button class="zeile" data-bilanz><span><b>Auswertung</b><small>Jetzt lohnt sie sich: Stärken und Schwächen nach Thema</small></span>${I('pf', 'pfeil')}</button>` : ''}
@@ -271,21 +271,20 @@
     auf(`<h1>Buchseite eintragen</h1><p style="margin-top:12px">Bis zu welcher Seite hast du im Buch gelernt?</p><input class="feld" id="seite" type="number" inputmode="numeric" min="3" max="288" aria-label="Buchseite" value="${buchBis() ? D.q.find(q => q.n === buchBis()).p : ''}"><div id="sinfo" style="margin-top:16px"></div>`);
     seite();
   }
-  /* Seitenbereich: wählt nur aus, was drankommt. Fragen davor und danach und der Eintrag „Buchseite“ bleiben unberührt. Die letzte Auswahl liegt nur auf diesem Gerät. */
-  const berLetzt = () => ls.get('bereich', null);
-  function ber() {
-    const l = berLetzt() || ['', ''], min = D.q[0].p, max = D.q[D.q.length - 1].p, f = (id, t, v) => `<label class="f" style="flex:1;min-width:0;margin:0">${t}<input class="feld" id="${id}" type="number" inputmode="numeric" min="${min}" max="${max}" value="${v}"></label>`;
-    auf(`<h1>Seitenbereich lernen</h1><div style="display:flex;gap:12px;margin-top:16px">${f('bera', 'Von Seite', l[0])}${f('berb', 'Bis Seite', l[1])}</div><div id="berinfo" style="margin-top:18px" role="status"></div>`); berInfo();
+  /* Fragenauswahl: wählt nur aus, was drankommt. Alle anderen Fragen und der Eintrag „Buchseite“ bleiben unberührt. Die letzte Auswahl liegt nur auf diesem Gerät. */
+  const wahlLetzt = () => ls.get('fragen', '');
+  function fragenWahl() {
+    auf(`<h1>Fragen auswählen</h1><label class="f" style="margin-top:16px">Fragennummern<input class="feld" id="fwahl" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="z. B. 1-25, 40, 57" value="${esc(wahlLetzt())}"></label><div id="finfo" style="margin-top:18px" role="status"></div>`); wahlInfo();
   }
-  function berWahl() { const a = +$('#bera').value, b = +$('#berb').value; return a && b ? C.bereich(D, S, heute(), a, b) : null; }
-  function berInfo() {
-    const w = berWahl(), e = $('#berinfo'); if (!w) { e.innerHTML = `<p class="leise">Die Fragen im Buch stehen auf Seite ${D.q[0].p} bis ${D.q[D.q.length - 1].p}.</p>`; return; }
-    if (!w.qs.length) { e.innerHTML = '<p>Auf diesen Seiten beginnt keine Frage.</p>'; return; }
-    const n = w.qs.length, wdh = w.offen.length - w.neu.length;
-    e.innerHTML = `<p><b>${n === 1 ? 'Frage ' + w.qs[0].n : `Frage ${w.qs[0].n} bis ${w.qs[n - 1].n}`}</b>, Seite ${w.a} bis ${w.b}: ${w.alle.length} Aussagen, davon ${w.neu.length} neu${wdh ? ` und ${wdh} zur Wiederholung` : ''}.</p>` +
-      (w.offen.length ? `<button class="kn blau breit" data-berlern="offen">${w.offen.length} offene lernen</button>` : '<p>Hier ist heute nichts mehr offen.</p>') +
-      (w.offen.length < w.alle.length ? `<button class="kn breit" data-berlern="alle" style="margin-top:10px">Alle ${w.alle.length} abfragen, auch schon Gewusstes</button>` : '') +
-      '<p class="leise" style="margin-top:14px">In Buchreihenfolge. Fragen davor und danach bleiben, wie sie sind. Brichst du ab, geht es beim nächsten Mal mit den offenen weiter.</p>';
+  const wahlJetzt = () => C.auswahl(D, S, heute(), $('#fwahl').value);
+  function wahlInfo() {
+    const e = $('#finfo'), w = wahlJetzt(), max = D.q[D.q.length - 1].n, wdh = w.offen.length - w.neu.length;
+    const un = w.x.length ? `<p class="leise">Nicht erkannt oder nicht im Buch: ${esc(w.x.join(', '))}. Es gibt Frage ${D.q[0].n} bis ${max}.</p>` : '';
+    if (!w.n.length) { e.innerHTML = un || `<p class="leise">Bereiche mit Bindestrich oder „bis“, einzelne Fragen mit Komma. Es gibt Frage ${D.q[0].n} bis ${max}.</p>`; return; }
+    e.innerHTML = `<p><b>${w.n.length === 1 ? 'Frage' : w.n.length + ' Fragen:'} ${w.t}</b><br>${w.alle.length} Aussagen, davon ${w.neu.length} neu${wdh ? ` und ${wdh} zur Wiederholung` : ''}.</p>${un}` +
+      (w.offen.length ? `<button class="kn blau breit" data-wlern="offen">${w.offen.length} offene lernen</button>` : '<p>Hier ist heute nichts mehr offen.</p>') +
+      (w.offen.length < w.alle.length ? `<button class="kn breit" data-wlern="alle" style="margin-top:10px">Alle ${w.alle.length} abfragen, auch schon Gewusstes</button>` : '') +
+      '<p class="leise" style="margin-top:14px">In Buchreihenfolge. Alle anderen Fragen bleiben, wie sie sind. Brichst du ab, geht es beim nächsten Mal mit den offenen weiter.</p>';
   }
   function seite() {
     const v = +$('#seite').value, e = $('#sinfo'), bb = buchBis();
@@ -557,8 +556,8 @@
     if (has('bilanz')) return bilanz();
     if (has('uebe')) return uebe(d.uebe);
     if (has('buch')) return buch();
-    if (has('ber')) return ber();
-    if (has('berlern')) { const w = berWahl(); if (!w) return; ls.set('bereich', [w.a, w.b]); zu(); return runde(`Seite ${w.a} bis ${w.b}`, d.berlern === 'alle' ? w.alle : w.offen); }
+    if (has('fwahl')) return fragenWahl();
+    if (has('wlern')) { const w = wahlJetzt(); if (!w.n.length) return; ls.set('fragen', w.t); zu(); return runde((w.n.length === 1 ? 'Frage ' : 'Fragen ') + (w.t.length > 20 ? w.t.slice(0, 20).replace(/,?[^,]*$/, '') + ' …' : w.t), d.wlern === 'alle' ? w.alle : w.offen); }
     if (has('buchset')) { S.c.buch = { v: +d.buchset, t: Date.now() }; save(); zu(); return toast(+d.buchset ? 'Weiter geht es ab Frage ' + (+d.buchset + 1) : 'Eintrag gelöscht'); }
     if (has('buchlern')) { const bb = buchBis(); zu(); return lernSet('Im Buch gelernt', D.q.filter(q => q.n <= bb)); }
     if (has('vis')) { vis = d.vis; return render(); }
@@ -595,7 +594,7 @@
   });
   document.addEventListener('input', e => {
     const t = e.target;
-    if (t.id === 'such') { such = t.value; ergebnis(); } else if (t.id === 'seite') seite(); else if (t.id === 'bera' || t.id === 'berb') berInfo();
+    if (t.id === 'such') { such = t.value; ergebnis(); } else if (t.id === 'seite') seite(); else if (t.id === 'fwahl') wahlInfo();
     else if (t.dataset.sl) { sim.s[t.dataset.sl] = +t.value; simZeig(); } else if (t.dataset.tg) { sim.s[t.dataset.tg] = t.checked ? 1 : 0; simZeig(); }
   });
   document.addEventListener('keydown', e => {

@@ -103,8 +103,19 @@
   function shuffle(a, rnd = Math.random) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
   const dueList = (D, S, today, qs = D.q) => { const o = []; for (const q of qs) for (const a of q.a) { const r = S.s[a.id]; if (r && !fertig(r) && r.due <= today) o.push(a); } return o.sort((x, y) => (S.s[y.id].g === 'X') - (S.s[x.id].g === 'X') || S.s[x.id].due - S.s[y.id].due); };
   /* Sicher Gewusstes, nur auf Wunsch: am längsten Überfälliges zuerst */
-  /* Seitenbereich im Buch: alle Aussagen von Seite a bis b und davon die offenen (neu oder fällig, nicht sicher gewusst), in Buchreihenfolge */
-  function bereich(D, S, today, a, b) { if (a > b) [a, b] = [b, a]; const qs = D.q.filter(q => q.p >= a && q.p <= b), alle = qs.flatMap(q => q.a); return { a, b, qs, alle, neu: alle.filter(x => !S.s[x.id]), offen: alle.filter(x => { const r = S.s[x.id]; return !r || (!fertig(r) && r.due <= today); }) }; }
+  /* Fragenauswahl „1-25, 40, 57“, auch „1 bis 25“, „40 und 57“ oder mit Leerzeichen. x = was sich nicht deuten lässt oder nicht im Buch steht, t = zusammengefasste Schreibweise */
+  function nummern(D, text) {
+    const da = new Set(D.q.map(q => q.n)), n = new Set(), x = [];
+    for (const k of String(text).toLowerCase().replace(/\b(fragen?|nr\.?)(?=[\s\d])/g, ' ').replace(/\s*(?:\bbis\b|[-–—−])\s*/g, '-').replace(/\bund\b/g, ',').split(/[\s,;.+]+/).filter(Boolean)) {
+      const m = k.match(/^(\d{1,4})(?:-(\d{1,4}))?$/); if (!m) { x.push(k); continue; }
+      let a = +m[1], b = m[2] ? +m[2] : a; if (a > b) [a, b] = [b, a]; let tr = 0; for (let i = a; i <= b; i++) if (da.has(i)) { n.add(i); tr++; }
+      if (!tr || !da.has(a) || !da.has(b)) x.push(k);
+    }
+    const l = [...n].sort((a, b) => a - b), t = []; for (let i = 0; i < l.length; i++) { const a = l[i]; while (l[i + 1] === l[i] + 1) i++; t.push(l[i] === a ? a : l[i] === a + 1 ? a + ', ' + l[i] : a + '-' + l[i]); }
+    return { n: l, x, t: t.join(', ') };
+  }
+  /* Alle Aussagen der gewählten Fragen und davon die offenen (neu oder fällig, nicht sicher gewusst), in Buchreihenfolge */
+  function auswahl(D, S, today, text) { const w = nummern(D, text), set = new Set(w.n), alle = D.q.filter(q => set.has(q.n)).flatMap(q => q.a); return { ...w, alle, neu: alle.filter(x => !S.s[x.id]), offen: alle.filter(x => { const r = S.s[x.id]; return !r || (!fertig(r) && r.due <= today); }) }; }
   const sicherList = (D, S) => D.q.flatMap(q => q.a).filter(a => fertig(S.s[a.id])).sort((x, y) => S.s[x.id].due - S.s[y.id].due);
   /* Ziel ist ein voller Durchgang: Neues zuerst, Falsches und Geratenes dazwischen; neue Fragen bleiben als Block von Aussagen zusammen, Kapitel wechseln sich ab. */
   function plan(D, S, today, o = {}) {
@@ -137,6 +148,6 @@
   const korrigiert = a => { const n = notiz(a.h); return !!n && (n.x || n.alt); };
   const soll = a => korrigiert(a) ? !a.r : a.r;
 
-  root.Core = { korrigiert, soll, notiz, parse, grade, mastery, fertig, bereich, sicherList, count, dayActive, streak, merge, stable, leer, plan, dueList, shuffle, dayNum, dayKey, chem, norm, IV };
+  root.Core = { korrigiert, soll, notiz, parse, grade, mastery, fertig, nummern, auswahl, sicherList, count, dayActive, streak, merge, stable, leer, plan, dueList, shuffle, dayNum, dayKey, chem, norm, IV };
   if (typeof module !== 'undefined') module.exports = root.Core;
 })(typeof window !== 'undefined' ? window : globalThis);
