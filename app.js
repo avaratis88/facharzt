@@ -111,7 +111,7 @@
       ${nq ? `<button class="zeile" data-weiter><span><b>${bb ? 'Weiter im Buch' : 'Der Reihe nach lernen'}</b><small>ab Frage ${nq.n}, Seite ${nq.p}, ${T(absVon(nq).t)}</small></span>${I('pf', 'pfeil')}</button>` : ''}
       ${X.length ? `<button class="zeile" data-risk><span><b>Sicher, aber falsch</b><small>Hier täuscht dich dein Gefühl</small></span><span class="zahl" style="flex:none">${X.length}</span>${I('pf', 'pfeil')}</button>` : ''}
       ${sicher ? `<button class="zeile" data-sicher><span><b>Sicher Gewusstes wiederholen</b><small>Nur wenn du willst, kommt sonst nicht mehr dran</small></span><span class="zahl" style="flex:none">${sicher}</span>${I('pf', 'pfeil')}</button>` : ''}
-      <button class="zeile" data-bilanz><span><b>Auswertung</b><small>Stärken und Schwächen nach Thema</small></span>${I('pf', 'pfeil')}</button>
+      ${sicher >= alle ? `<button class="zeile" data-bilanz><span><b>Auswertung</b><small>Jetzt lohnt sie sich: Stärken und Schwächen nach Thema</small></span>${I('pf', 'pfeil')}</button>` : ''}
       <button class="zeile" data-buch><span><b>Buchseite eintragen</b><small>${bb ? 'Im Buch gelernt bis Frage ' + bb + ' (Seite ' + D.q.find(q => q.n === bb).p + ')' : 'Schon im Buch gelernt? Ab deiner Seite weitermachen'}</small></span>${I('pf', 'pfeil')}</button></div>
       <h2>${sicher >= alle ? 'Durchgang geschafft' : 'Erster Durchgang'}</h2><p style="margin:0 0 8px">${sicher} von ${alle} Aussagen sicher gewusst</p><div class="lauf" style="margin-bottom:16px"><i style="width:${100 * sicher / alle}%"></i></div>
       <button class="mini" data-tab="karte" aria-label="Kapitel öffnen">${D.q.map(q => `<i class="${zelle(q).c}"></i>`).join('')}</button>
@@ -375,6 +375,7 @@
     const c = ls.get('sync');
     auf(`<h1>Einstellungen</h1><h2>Abgleich zwischen Geräten</h2>${c ? `<p>Verbunden mit <b>${esc(c.repo)}</b>.</p><p class="leise" id="syst" role="status">${esc(syncText)}</p><div class="reihe"><button class="kn blau" data-syncjetzt>Jetzt abgleichen</button><button class="kn" data-syncaus>Trennen</button></div>` : syncForm()}
       <h2>Inhalte</h2><p>${D ? `${D.q.length} Fragen, ${D.st.length} Studien, ${D.pa.length} Verwechslungspaare. Stand ${esc(D.stand)}.` : ''}</p><p class="leise">Eine neue Datei ersetzt die Inhalte. Dein Lernstand bleibt.</p><button class="kn" data-datei>Datei auswählen</button>
+      <h2>Auswertung</h2><p class="leise">Stärken und Schwächen nach Thema, mit Verlauf. Rechnet aus deinem bisherigen Lernstand, du kannst sie jederzeit aufrufen.</p><button class="kn" data-bilanz>Auswertung ansehen</button>
       <h2>Lernstand sichern</h2><p class="leise">Beim Laden wird der gesicherte Stand mit dem vorhandenen zusammengeführt.</p><div class="reihe"><button class="kn" data-export>Als Datei sichern</button><button class="kn" data-datei>Sicherung laden</button></div>
       <p class="quelle">${D ? T(D.quelle) : ''} Schrift: Atkinson Hyperlegible Next, SIL Open Font License. Lernhilfe, kein Medizinprodukt.</p>`);
   }
