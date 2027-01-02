@@ -4,6 +4,26 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const T = s => esc(C.chem(s));
   const heute = () => C.dayNum();
+
+  /* Schlagwörter im Fragenstamm fett: seltene Fachbegriffe, nie die Antwortaussagen.
+     Häufigkeit über alle Stämme; was oft vorkommt (Aussagen, Patient …), bleibt normal. */
+  const STOPP = new Set('Aussagen,Aussage,Angaben,Antworten,Folgende,Folgendes,Folgender,Welche,Welcher,Welches,Punkte,Ursachen,Faktoren,Maßnahmen,Möglichkeiten,Patient,Patienten,Patientin,Jahre,Jahren,Stunden,Minuten,Prozent,Regel,Praxis,Bezug,Zusammenhang,Eigenschaften,Merkmale,Vorgehen,Therapie,Anästhesie,Narkose,Operation,Befund,Befunde,Werte,Zeichen,Gründe,Grundlagen,Wirkung,Wirkungen,Vorliegen,Auftreten,Verwendung,Anwendung,Einsatz,Durchführung,Beurteilung,Durch,Bei,Beim,Über,Unter,Nach,Eine,Einer,Eines,Ein,Der,Die,Das,Für,Zur,Zum,Vom,Mit,Ohne,Wann,Warum,Welche,Wenn,Trotz,Gegen,Seit,Während,Dabei,Dadurch,Diese,Dieser,Dieses,Andere,Sowohl,Beide,Alle,Jede,Jeder,Auch,Nicht,Immer,Wenn,Falls,Anschließend,Eigenschaften'.split(','));
+  const KEINADJ = new Set('einer,eines,einem,einen,diese,diesen,dieser,dieses,jeder,jedem,jeden,jedes,welche,welchen,welcher,welches,folgende,folgenden,folgender,seiner,seinen,ihrer,ihren,keine,keinen,keiner,keines,solche,solchen,solcher,deren,dessen,andere,anderen,anderer,weitere,weiteren,sowie,oder,sowohl,unter,ueber,über,gegen,ohne,wegen,während,nach,beim,beim,durch,gilt,treffen,trifft,sind,werden,wird,haben,nennen,zeigen'.split(','));
+  let haeuf = null;
+  const haeufig = () => haeuf || (haeuf = D.q.reduce((f, q) => { for (const w of C.chem(q.t).match(/[A-ZÄÖÜ][A-Za-zÄÖÜäöüß0-9₀-₉-]{3,}/g) || []) f[w] = (f[w] || 0) + 1; return f; }, {}));
+  const WORT = /([a-zäöüß]{4,}(?:e|en|er|es|em)\s+)?([A-ZÄÖÜ][A-Za-zÄÖÜäöüß0-9₀-₉-]{3,}(?:\s+[A-ZÄÖÜ][A-Za-zÄÖÜäöüß0-9₀-₉-]{3,})?)/g;
+  function ST(roh) {
+    const t = C.chem(roh); if (!D) return esc(t);
+    const f = haeufig(); let o = '', i = 0, n = 0, m; WORT.lastIndex = 0;
+    while ((m = WORT.exec(t)) && n < 2) {
+      const teile = m[2].split(/\s+/), adj = (m[1] || '').trim();
+      if (adj && KEINADJ.has(adj.toLowerCase())) { WORT.lastIndex = m.index + (m[1] || '').length; continue; }
+      if (teile.some(w => STOPP.has(w) || (f[w] || 0) > 9)) continue;
+      o += esc(t.slice(i, m.index)) + '<b class="schlag">' + esc(m[0].trim()) + '</b>';
+      i = m.index + m[0].replace(/\s+$/, '').length; n++;
+    }
+    return o + esc(t.slice(i));
+  }
   const I = (n, c = '') => `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${{
     heute: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 2.8v4M16 2.8v4M8.5 15l2.4 2.4 4.6-4.6"/>', karte: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>',
     visuell: '<path d="M3.5 3.5v17h17"/><path d="M6.5 17c5 0 4-10.500 8-10.500h6"/>', stern: '<path d="M6.500 3.500h11v17l-5.500-4.200-5.500 4.200z"/>', pruef: '<circle cx="12" cy="13.500" r="7.500"/><path d="M12 9.500v4l2.600 1.800M9.500 2.800h5"/>',
@@ -90,6 +110,7 @@
       ${nq ? `<button class="zeile" data-weiter><span><b>${bb ? 'Weiter im Buch' : 'Der Reihe nach lernen'}</b><small>ab Frage ${nq.n}, Seite ${nq.p}, ${T(absVon(nq).t)}</small></span>${I('pf', 'pfeil')}</button>` : ''}
       ${X.length ? `<button class="zeile" data-risk><span><b>Sicher, aber falsch</b><small>Hier täuscht dich dein Gefühl</small></span><span class="zahl" style="flex:none">${X.length}</span>${I('pf', 'pfeil')}</button>` : ''}
       ${sicher ? `<button class="zeile" data-sicher><span><b>Sicher Gewusstes wiederholen</b><small>Nur wenn du willst, kommt sonst nicht mehr dran</small></span><span class="zahl" style="flex:none">${sicher}</span>${I('pf', 'pfeil')}</button>` : ''}
+      <button class="zeile" data-bilanz><span><b>Auswertung</b><small>Stärken und Schwächen nach Thema</small></span>${I('pf', 'pfeil')}</button>
       <button class="zeile" data-buch><span><b>Buchseite eintragen</b><small>${bb ? 'Im Buch gelernt bis Frage ' + bb + ' (Seite ' + D.q.find(q => q.n === bb).p + ')' : 'Schon im Buch gelernt? Ab deiner Seite weitermachen'}</small></span>${I('pf', 'pfeil')}</button></div>
       <h2>${sicher >= alle ? 'Durchgang geschafft' : 'Erster Durchgang'}</h2><p style="margin:0 0 8px">${sicher} von ${alle} Aussagen sicher gewusst</p><div class="lauf" style="margin-bottom:16px"><i style="width:${100 * sicher / alle}%"></i></div>
       <button class="mini" data-tab="karte" aria-label="Kapitel öffnen">${D.q.map(q => `<i class="${zelle(q).c}"></i>`).join('')}</button>
@@ -159,7 +180,7 @@
   function karte() {
     const a = R.q[R.i], w = R.wdh[a.id];
     R.z = 'frage';
-    rahmen(`<p class="stamm">${T(a.q.t)}</p><p class="aussage" lang="de">${T(a.t)}</p>${w ? '<p class="leise" style="margin-top:14px">Zweiter Anlauf</p>' : ''}`,
+    rahmen(`<p class="stamm">${ST(a.q.t)}</p><p class="aussage" lang="de">${T(a.t)}</p>${w ? '<p class="leise" style="margin-top:14px">Zweiter Anlauf</p>' : ''}`,
       `<div class="pad"><button data-ant="1s">Richtig<small>sicher</small></button><button data-ant="0s">Falsch<small>sicher</small></button><button class="ger" data-ant="1g">Richtig<small>geraten</small></button><button class="ger" data-ant="0g">Falsch<small>geraten</small></button></div>`, rkopf());
   }
   function antwort(v) {
@@ -172,7 +193,7 @@
     const tage = r.due - h, wann = C.fertig(r) ? 'Sicher gewusst, kommt nicht mehr von selbst.' : !ok ? 'Kommt gleich noch einmal und morgen wieder.' : tage === 1 ? 'Kommt morgen wieder.' : `Kommt in ${tage} Tagen wieder.`;
     x.wann = wann; zeigAntwort(x);
   }
-  const antwortText = ({ a, ok, sure, anders }, klein) => `<p class="stamm">${T(a.q.t)}</p><p class="aussage" lang="de" style="font-size:21px">${T(a.t)}</p>
+  const antwortText = ({ a, ok, sure, anders }, klein) => `<p class="stamm">${ST(a.q.t)}</p><p class="aussage" lang="de" style="font-size:21px">${T(a.t)}</p>
       <div class="urteil ${ok ? 'gut' : 'weg'}" role="status">${I(ok ? 'ja' : 'nein')}<div>${anders ? 'Anders als im Buch, zählt nicht als Fehler.' : ok ? (sure ? 'Stimmt.' : 'Richtig geraten.') : (sure ? 'Sicher, aber falsch.' : 'Daneben.')} ${anders ? 'Buchlösung: ' : 'Die Aussage ist '}${a.r ? 'richtig' : 'falsch'}.<small>${klein}</small></div></div>
       ${note(a)}${komm(a)}${siehe(a)}${bildVon(a) ? bild(bildVon(a).b, bildVon(a).k) : ''}`;
   function zeigAntwort(x) {
@@ -203,7 +224,7 @@
   const zu = () => { blatt.hidden = true; blatt.innerHTML = ''; mk.hidden = true; ruf = null; if (lern.hidden) { document.body.style.overflow = ''; const y = scrollY; render(); scrollTo(0, y); } };
   function frage(n) {
     const q = D.q.find(q => q.n === n), i = D.q.indexOf(q);
-    auf(`<p class="leise" style="margin:0 0 4px">Frage ${q.n}, Seite ${q.p}, ${T(absVon(q).t)}</p><div style="display:flex;gap:10px"><h1 style="flex:1;font-size:25px" lang="de">${T(q.t)}</h1>${stern(q.n, 'Frage')}</div><div class="reihe" style="margin:16px 0"><button class="kn blau" data-qlern="${q.n}">Diese Frage lernen</button><button class="kn" data-alleauf>Alle Erklärungen zeigen</button></div>
+    auf(`<p class="leise" style="margin:0 0 4px">Frage ${q.n}, Seite ${q.p}, ${T(absVon(q).t)}</p><div style="display:flex;gap:10px"><h1 style="flex:1;font-size:25px" lang="de">${ST(q.t)}</h1>${stern(q.n, 'Frage')}</div><div class="reihe" style="margin:16px 0"><button class="kn blau" data-qlern="${q.n}">Diese Frage lernen</button><button class="kn" data-alleauf>Alle Erklärungen zeigen</button></div>
       ${q.a.map(a => `<div class="aus"><div class="t"><b>${a.k}</b><p lang="de">${T(a.t)}</p>${stern(a.id, 'Aussage')}</div><details class="klapp" style="border:0;margin-left:26px" ${marken(a.id).length ? 'open' : ''}><summary>Antwort</summary>${note(a)}${wf(a.r)} ${komm(a)}<div class="werk">${helfer(a, true)}</div></details></div>`).join('')}
       <div class="reihe">${i > 0 ? `<button class="kn" data-q="${D.q[i - 1].n}">Frage ${D.q[i - 1].n}</button>` : ''}${i < D.q.length - 1 ? `<button class="kn" data-q="${D.q[i + 1].n}">Frage ${D.q[i + 1].n}</button>` : ''}</div>`);
   }
@@ -218,6 +239,66 @@
     if (!v) { e.innerHTML = alt; return; }
     const auf_ = D.q.filter(q => q.p === v), vor = D.q.filter(q => q.p < v).pop(), opt = [vor, ...auf_].filter(Boolean);
     e.innerHTML = opt.length ? `<p>${auf_.length ? 'Welche Frage hast du zuletzt bearbeitet?' : 'Auf dieser Seite beginnt keine neue Frage.'}</p>${opt.map(q => `<button class="zeile" data-buchset="${q.n}"><span><b>Frage ${q.n}</b><small>Seite ${q.p}: ${T(q.t)}</small></span>${I('pf', 'pfeil')}</button>`).join('')}<p class="leise" style="margin-top:14px">Alles davor gilt als „im Buch gelernt“, nicht als gekonnt. Neue Aussagen kommen erst danach. Abfragen kannst du die früheren Fragen jederzeit.</p>${alt}` : '<p>Vor dieser Seite stehen keine Fragen.</p>' + alt;
+  }
+
+  /* ---------- Auswertung ----------
+     Alles wird aus dem vorhandenen Lernstand gerechnet, gilt also rückwirkend.
+     Je Aussage liegen vor: Zahl der Antworten, Zahl der Fehler, letzte Bewertung, Stufe. */
+  const MIND = 8;                                                   // weniger bearbeitete Aussagen: noch keine Aussage über das Thema
+  function themen() {
+    return D.abs.map(ab => {
+      const z = { ab, ges: 0, beant: 0, n: 0, f: 0, sicher: 0, X: 0, offen: 0 };
+      for (const q of ab.q) for (const a of q.a) {
+        z.ges++; const r = S.s[a.id]; if (!r) continue;
+        z.beant++; z.n += r.n; z.f += r.f || 0;
+        if (C.fertig(r)) z.sicher++; else z.offen++;
+        if (r.g === 'X') z.X++;
+      }
+      z.quote = z.n ? (z.n - z.f) / z.n : null;
+      return z;
+    }).filter(z => z.ges);
+  }
+  function bilanz() {
+    const h = heute(), T7 = [];
+    let gn = 0, gf = 0, beant = 0, ges = 0, sicher = 0, fr = 0, rf = 0, X = [];
+    for (const q of D.q) for (const a of q.a) {
+      ges++; const r = S.s[a.id]; if (!r) continue;
+      beant++; gn += r.n; gf += r.f || 0; if (C.fertig(r)) sicher++;
+      if (r.g === 'X' || r.g === 'x') { if (a.r) rf++; else fr++; }
+      if (r.g === 'X') X.push(a);
+    }
+    for (let i = 13; i >= 0; i--) { const d = S.d[C.dayKey(h - i)] || {}; let n = 0, r = 0; for (const e of Object.values(d)) { n += e.n; r += e.r; } T7.push({ n, r, t: h - i }); }
+    const max = Math.max(1, ...T7.map(x => x.n)), w7 = T7.slice(7), s7n = w7.reduce((s, x) => s + x.n, 0), s7r = w7.reduce((s, x) => s + x.r, 0);
+    const Z = themen(), reif = Z.filter(z => z.beant >= MIND).sort((a, b) => a.quote - b.quote);
+    const jung = Z.filter(z => z.beant < MIND && z.beant > 0).length, leer0 = Z.filter(z => !z.beant).length;
+    const pro = v => Math.round(v * 100) + ' %';
+    const bal = z => `<div class="lauf klein"><i class="${z.quote < .6 ? 'weg' : z.quote < .8 ? 'mit' : ''}" style="width:${Math.round(z.quote * 100)}%"></i></div>`;
+    const zeile = z => `<div class="thema"><div class="tk"><b>${T(z.ab.t)}</b><span class="zahl">${pro(z.quote)}</span></div>${bal(z)}
+      <div class="tk leise"><small>${z.beant} von ${z.ges} bearbeitet, ${z.sicher} sicher${z.X ? ', ' + z.X + '× sicher aber falsch' : ''}</small><button class="kn text" data-uebe="${z.ab.id}">Üben</button></div></div>`;
+    if (!beant) return auf('<h1 style="font-size:26px">Auswertung</h1><p>Noch keine Antworten. Sobald du eine Runde gelernt hast, steht hier, wo du stark bist und wo es hakt.</p>');
+    auf(`<h1 style="font-size:26px">Auswertung</h1>
+      <div class="kacheln"><div><small>Bearbeitet</small><b>${beant}</b><small>von ${ges} Aussagen</small></div>
+        <div><small>Trefferquote</small><b>${pro((gn - gf) / gn)}</b><small>alle Antworten</small></div>
+        <div><small>Sicher gewusst</small><b>${sicher}</b><small>kommt nicht mehr von selbst</small></div></div>
+      <h2>Letzte 14 Tage</h2>
+      <div class="verl" aria-hidden="true">${T7.map(x => `<div title="${x.n}"><i class="w" style="height:${Math.round(56 * (x.n - x.r) / max)}px"></i><i class="r" style="height:${Math.round(56 * x.r / max)}px"></i></div>`).join('')}</div>
+      <p class="leise" style="margin-top:0">${s7n ? `Letzte 7 Tage: ${s7n} Antworten, davon ${pro(s7r / s7n)} richtig.` : 'In den letzten 7 Tagen keine Antworten.'} Blau richtig, rot falsch.</p>
+      ${reif.length ? `<h2>Wo es hakt</h2><p class="leise" style="margin-top:0">Themen mit mindestens ${MIND} bearbeiteten Aussagen, schwächstes zuerst.</p>${reif.slice(0, 6).map(zeile).join('')}` : ''}
+      ${reif.length > 6 ? `<details class="klapp"><summary>Die übrigen ${reif.length - 6} Themen</summary>${reif.slice(6).map(zeile).join('')}</details>` : ''}
+      ${jung || leer0 ? `<p class="leise">${jung ? jung + (jung === 1 ? ' Thema ist angefangen, aber noch zu dünn für ein Urteil. ' : ' Themen sind angefangen, aber noch zu dünn für ein Urteil. ') : ''}${leer0 ? leer0 + (leer0 === 1 ? ' Thema hast' : ' Themen hast') + ' du noch nicht begonnen.' : ''}</p>` : ''}
+      <h2>Wie du danebenliegst</h2>
+      <div class="kacheln"><div><small>Falsches für richtig gehalten</small><b>${fr}</b><small>Aussagen zuletzt</small></div>
+        <div><small>Richtiges für falsch gehalten</small><b>${rf}</b><small>Aussagen zuletzt</small></div></div>
+      <p class="leise">${fr > rf * 1.5 ? 'Du nimmst falsche Aussagen zu oft für bare Münze. Lies sie zu Ende, bevor du urteilst.' : rf > fr * 1.5 ? 'Du hältst richtige Aussagen zu oft für falsch. Oft stört nur ein ungewohntes Wort.' : 'Beide Fehlerrichtungen halten sich die Waage.'}</p>
+      ${X.length ? `<button class="zeile" data-risk><span><b>Sicher, aber falsch</b><small>Hier täuscht dich dein Gefühl</small></span><span class="zahl" style="flex:none">${X.length}</span>${I('pf', 'pfeil')}</button>` : ''}
+      <p class="quelle">Gerechnet aus deinem Lernstand auf diesem Gerät und allen abgeglichenen Geräten. Die Trefferquote zählt alle Antworten, auch Wiederholungen.</p>`);
+  }
+  function uebe(id) {
+    const ab = D.abs.find(a => a.id === id); if (!ab) return;
+    const alle = ab.q.flatMap(q => q.a), r = a => S.s[a.id];
+    const wack = alle.filter(a => r(a) && !C.fertig(r(a))).sort((a, b) => (r(b).f || 0) - (r(a).f || 0));
+    zu(); if (wack.length) return runde(ab.t, C.shuffle(wack).slice(0, 40));
+    return lernSet(ab.t, ab.q);
   }
 
   /* ---------- Simulator ---------- */
@@ -276,7 +357,7 @@
   function exSeite() {
     const q = D.q.find(q => q.n === E.q[E.i]); if (!q) { E = null; ls.del('ex'); return schliessen(); }
     const off = E.q.length * 5 - Object.keys(E.a).length;
-    rahmen(`<p class="aussage" lang="de" style="font-size:22px;margin-bottom:12px">${T(q.t)}</p>${q.a.map(a => `<div class="pr"><div lang="de">${T(a.t)}</div><div class="rf"><button data-ex="${a.id}:1" aria-pressed="${E.a[a.id] === 1}" aria-label="Richtig">R</button><button data-ex="${a.id}:0" aria-pressed="${E.a[a.id] === 0}" aria-label="Falsch">F</button></div></div>`).join('')}`,
+    rahmen(`<p class="aussage" lang="de" style="font-size:22px;margin-bottom:12px">${ST(q.t)}</p>${q.a.map(a => `<div class="pr"><div lang="de">${T(a.t)}</div><div class="rf"><button data-ex="${a.id}:1" aria-pressed="${E.a[a.id] === 1}" aria-label="Richtig">R</button><button data-ex="${a.id}:0" aria-pressed="${E.a[a.id] === 0}" aria-label="Falsch">F</button></div></div>`).join('')}`,
       `<div class="reihe" style="margin:0"><button class="kn" data-exi="-1" ${E.i ? '' : 'disabled'}>Zurück</button>${E.i < E.q.length - 1 ? '<button class="kn blau" data-exi="1">Weiter</button>' : `<button class="kn blau" data-exab>Abgeben</button>`}</div>`,
       `<div class="kopf"><button class="rund" data-expause aria-label="Prüfung verlassen">${I('zu')}</button><span>Frage ${E.i + 1} von ${E.q.length}, <span id="off">${off}</span> offen</span><span class="zeit" id="zeit" style="flex:none">${mmss(Math.max(0, Math.ceil((E.bis - Date.now()) / 1000)))}</span></div><div class="lauf"><i style="width:${100 * (E.i + 1) / E.q.length}%"></i></div>`);
   }
@@ -345,6 +426,8 @@
     if (has('studie')) return studie(d.studie);
     if (has('blattzu')) return zu();
     if (has('alleauf')) { const ds = [...blatt.querySelectorAll('.aus > details')], zeig = ds.some(x => !x.open); ds.forEach(x => { x.open = zeig; }); b.textContent = zeig ? 'Erklärungen ausblenden' : 'Alle Erklärungen zeigen'; return; }
+    if (has('bilanz')) return bilanz();
+    if (has('uebe')) return uebe(d.uebe);
     if (has('buch')) return buch();
     if (has('buchset')) { S.c.buch = { v: +d.buchset, t: Date.now() }; save(); zu(); return toast(+d.buchset ? 'Weiter geht es ab Frage ' + (+d.buchset + 1) : 'Eintrag gelöscht'); }
     if (has('buchlern')) { const bb = buchBis(); zu(); return lernSet('Im Buch gelernt', D.q.filter(q => q.n <= bb)); }

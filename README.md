@@ -14,6 +14,8 @@ Lern-App für Richtig/Falsch-Fragen zur Facharzt- und EDAIC-Prüfung. Läuft im 
 - Schaubilder zu Stoffwechselwegen, Kaskaden und Regelkreisen, einzelne Schritte antippbar; die Zuordnung zu den Fragen steht in der Inhaltsdatei (`#BILDER`)
 - Abkürzungen wie FRC, PCWP oder MAC sind im Text gepunktet unterstrichen: antippen oder mit der Maus darauffahren zeigt die Bedeutung (`abk.js`, eigene Kurzerklärungen)
 - Alternativeinheiten stehen klein hinter dem Wert, wo sie klinisch üblich sind: Hb in mmol/l, Partialdrücke in kPa, Blutzucker in mmol/l, cmH₂O in mmHg (`abk.js`). Der Text selbst bleibt unverändert.
+- Auswertung (Heute-Tab): Trefferquote, Verlauf der letzten 14 Tage, Schwächen je Abschnitt mit Übungsknopf, Fehlerrichtung, „sicher, aber falsch“. Rechnet rückwirkend aus dem gespeicherten Lernstand, Themen unter acht bearbeiteten Aussagen gelten als zu dünn.
+- Schlagwörter im Fragenstamm sind fett; ausgewählt wird über die Häufigkeit im ganzen Buch, die Antwortaussagen bleiben unangetastet.
 - Verwechslungspaare und Prüfungsmodus mit Zeitlimit
 
 Die Simulatoren und Schaubilder sind mit KI erstellte, vereinfachte Lernmodelle. Sie sind nicht für Entscheidungen am Patienten gedacht.
