@@ -131,6 +131,10 @@
   /* Notiz: „[A!] Text || Quelle“. Buchstabe = Belegstufe, ! = Buchlösung vermutlich falsch, ~ = überholt, ? = Korrektur nur wahrscheinlich */
   function notiz(h) { const m = String(h || '').match(/^\[([A-Z])(!?)(~?)(\??)\]\s*([\s\S]*?)(?:\s*\|\|\s*([\s\S]*))?$/); return h ? (m ? { st: m[1], x: !!m[2], alt: !!m[3], wohl: !!m[4] || m[1] === 'C', t: m[5], q: m[6] || '' } : { st: '', x: false, alt: false, wohl: false, t: h, q: '' }) : null; }
 
-  root.Core = { notiz, parse, grade, mastery, fertig, sicherList, count, dayActive, streak, merge, stable, leer, plan, dueList, shuffle, dayNum, dayKey, chem, norm, IV };
+  /* Was als richtig gewertet wird: bei korrigierter Buchlösung (! oder ~) der heutige Stand, sonst das Buch. */
+  const korrigiert = a => { const n = notiz(a.h); return !!n && (n.x || n.alt); };
+  const soll = a => korrigiert(a) ? !a.r : a.r;
+
+  root.Core = { korrigiert, soll, notiz, parse, grade, mastery, fertig, sicherList, count, dayActive, streak, merge, stable, leer, plan, dueList, shuffle, dayNum, dayKey, chem, norm, IV };
   if (typeof module !== 'undefined') module.exports = root.Core;
 })(typeof window !== 'undefined' ? window : globalThis);

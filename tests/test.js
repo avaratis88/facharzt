@@ -77,6 +77,7 @@ const D = C.parse(TXT), H = 20000;
     const A = C.leer(), B = C.leer(); A.p['1a'] = { z: 5, t: 5 }; B.p['1a'] = { z: 5, t: 9, g: 1 }; assert.equal(C.merge(A, B).p['1a'].g, 1); const alt = C.leer(); delete alt.p; assert.deepEqual(C.merge(alt, A).p, A.p);
     assert.deepEqual([C.notiz('[A!?] T').wohl, C.notiz('[A!~?] T').alt, C.notiz('[A!] T').wohl, C.notiz('[C] T').wohl, C.notiz('T').t], [true, true, false, true, 'T']);
   });
+  await t('Korrigierte Aussagen zählen nach heutigem Stand', () => { assert.deepEqual([C.soll({ r: true, h: '[A!] x' }), C.soll({ r: false, h: '[B!~?] x' }), C.soll({ r: true, h: '[A] x' }), C.soll({ r: false, h: '' })], [false, true, true, false]); });
   await t('Rundenplan', () => { const S = C.leer(); assert.equal(C.plan(D, S, H).length, 10); C.grade(S, '2a', false, true, { today: H - 1 }); C.grade(S, '2b', false, false, { today: H - 5 }); assert.deepEqual(C.plan(D, S, H).map(a => a.id).filter(x => x === '2a' || x === '2b'), ['2a', '2b']); assert.ok(!S.s[C.plan(D, S, H)[0].id], 'Neues zuerst'); S.c.buch = { v: 1, t: 1 }; assert.ok(!C.plan(D, S, H).some(a => a.q.n === 1)); assert.equal(C.plan(D, S, H, { qs: [D.q[0]] }).length, 5); });
   await t('Text', () => { assert.equal(C.chem('paCO2, HCO3, O2-Gabe, α2, H2-Blocker, O25'), 'paCO₂, HCO₃, O₂-Gabe, α₂, H2-Blocker, O25'); const s = 'CO2 H2CO3 N2O β1'; assert.equal(C.chem(s).length, s.length); });
   await t('Abgleich zweier Geräte mit Konflikt', async () => {

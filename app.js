@@ -75,8 +75,7 @@
   const STUFE = { A: 'An Quelle geprüft', K: 'An deinem Leitlinienkompendium geprüft', B: 'Fachwissen, nicht an Quelle geprüft', C: 'Vermutung' };
   /* Jede eigene Ergänzung endet mit Quelle und Belegstufe. */
   const beleg = (n, zus = '') => `${n.q ? `<small>${quellen(n.q)}</small>` : ''}<small>${STUFE[n.st] || 'Ergänzung dieser App'}, nicht aus dem Buch${zus}</small>`;
-  const korrigiert = a => { const n = C.notiz(a.h); return !!(n && (n.x || n.alt)); };
-  const strittig = a => { const n = C.notiz(a.h); return !!(n && n.x); };
+  const korrigiert = C.korrigiert, soll = C.soll;
   /* Korrigiert die Notiz die Buchlösung, heißt der Block „Das gilt“ und steht vor dem Buchtext. Eine bloße Ergänzung bleibt eine Notiz. */
   const note = a => { const n = C.notiz(a.h); if (!n) return ''; const korr = korrigiert(a);
     return `<div class="hinw${korr ? ' korr' : ''}"><b>${!korr ? 'Notiz zum Buchtext' : 'Das gilt' + (n.alt ? ' heute' : '') + (n.wohl ? ' vermutlich' : '')}</b><span class="komm" data-a="${a.id}" data-f="n">${markHtml(a.id, 'n', n.t)}</span>${n.alt ? ' In der Prüfung kann noch die Antwort aus dem Buch erwartet werden.' : ''}${beleg(n)}</div>`; };
@@ -179,7 +178,7 @@
     app.innerHTML = `<div class="kopf"><h1>Gemerkt</h1></div>` + (n ? `<div class="seg sechs">${[['alle', 'Alle'], ['h', 'Stellen'], ['a', 'Aussagen'], ['q', 'Fragen'], ['w', 'Unklar'], ['p', 'Prüfen']].map(([k, t]) => `<button data-sf="${k}" aria-pressed="${sf === k}">${t}</button>`).join('')}</div>
       ${rest ? '<button class="kn blau breit" data-sternlern style="margin-bottom:18px">Gemerktes lernen</button>' : ''}${neuErkl() ? `<button class="etikett" data-sf="w" style="margin-bottom:18px">${neuErkl()} neue ${neuErkl() === 1 ? 'Erklärung' : 'Erklärungen'}<small>zu deinen offenen Wörtern</small></button>` : ''}${neu ? `<button class="etikett" data-sf="p" style="margin-bottom:18px">${neu} ${neu === 1 ? 'Aussage' : 'Aussagen'} nachgeprüft<small>die du mit „Sicher?“ vorgemerkt hast</small></button>` : ''}` +
       (z('p') && ps.length ? `<h2 class="offen">Zum Nachprüfen</h2><p class="leise" style="margin-top:0">${(o => o ? `${o} ${o === 1 ? 'Aussage wartet' : 'Aussagen warten'}. Sag Claude im Chat Bescheid, dann wird recherchiert. Die Antwort steht danach hier und an der Karte.` : 'Alles nachgeprüft.')(ps.filter(offenP).length)}</p>` + ps.map(id => { const a = D.byId[id], da = ergebnisDa(id); return `<div class="zeile offen" style="cursor:default"><span><b>${T(a.t)}</b><small>${T(a.q.t)}</small><small>Frage ${a.q.n}${a.k}, vorgemerkt am ${tag(S.p[id].z)}, ${da ? (S.p[id].g ? 'nachgeprüft' : '<b>neu nachgeprüft</b>') : 'noch offen'}</small></span><button class="kn text" data-zkarte="${id}">Karte</button><button class="kn text" data-zlos="${id}">Weg</button></div>${da ? pruefBlock(a) : ''}`; }).join('') : '') +
-      (z('w') && ws.length ? `<h2 class="offen">Nicht verstanden</h2><p class="leise" style="margin-top:0">Wörter und Stellen, die dir unklar waren. Sag Claude im Chat Bescheid, dann kommt eine Erklärung dazu; sie steht danach hier und an der Karte.</p>` + ws.map(([k, x]) => { const e = D.sw[C.norm(x.q)]; return `<div class="zeile offen" style="cursor:default"><span><b>${I('frag')} ${esc(x.q)}</b><small>${e ? (x.g ? 'Erklärt' : '<b>Neu erklärt</b>') : 'Noch ohne Erklärung'} · gemerkt am ${tag(x.t)}${x.a && D.byId[x.a] ? ', Frage ' + D.byId[x.a].q.n : ''}</small></span><button class="kn text" data-hinw="${esc(x.q)}"${x.a ? ` data-hinwa="${esc(x.a)}"` : ''}>${e ? 'Lesen' : 'Treffer'}</button><button class="kn text" data-wlos="${k}">Weg</button></div>`; }).join('') : '') +
+      (z('w') && ws.length ? `<h2 class="offen">Nicht verstanden</h2><p class="leise" style="margin-top:0">Wörter und Stellen, die dir unklar waren. Sag Claude im Chat Bescheid, dann kommt eine Erklärung dazu; sie steht danach hier und an der Karte.</p>` + ws.map(([k, x]) => { const e = D.sw[C.norm(x.q)]; return `<div class="zeile offen" style="cursor:default"><span><b>${I('frag')} ${esc(x.q)}</b><small>${e ? (x.g ? 'Erklärt' : '<b>Neu erklärt</b>') : 'Noch ohne Erklärung'} · gemerkt am ${tag(+k)}${x.a && D.byId[x.a] ? ', Frage ' + D.byId[x.a].q.n : ''}</small></span><button class="kn text" data-hinw="${esc(x.q)}"${x.a ? ` data-hinwa="${esc(x.a)}"` : ''}>${e ? 'Lesen' : 'Treffer'}</button><button class="kn text" data-wlos="${k}">Weg</button></div>`; }).join('') : '') +
       (z('alle') && rest && ws.length + ps.length ? '<h2>Nur gemerkt</h2>' : '') +
       (z('h') ? hs.map(([, h]) => { const a = D.byId[h.a]; return `<button class="zeile" data-q="${a.q.n}"><span><span class="komm"><mark>${esc(h.q)}</mark></span><small>${T(a.q.t)}, Seite ${a.q.p}</small></span>${I('pf', 'pfeil')}</button>`; }).join('') : '') +
       (z('a') ? as.map(auZeile).join('') : '') + (z('q') ? qs.map(frZeile).join('') : '')
@@ -216,23 +215,19 @@
       `<div class="pad"><button data-ant="1s">Richtig<small>sicher</small></button><button data-ant="0s">Falsch<small>sicher</small></button><button class="ger" data-ant="1g">Richtig<small>geraten</small></button><button class="ger" data-ant="0g">Falsch<small>geraten</small></button></div>`, rkopf());
   }
   function antwort(v) {
-    const a = R.q[R.i], buchOk = (v[0] === '1') === a.r, anders = strittig(a) && !buchOk, ok = buchOk || anders, sure = v[1] === 's', h = heute();
+    const a = R.q[R.i], ok = (v[0] === '1') === soll(a), sure = v[1] === 's', h = heute();
     R.vor = { s: S.s[a.id], d: JSON.stringify(S.d), q: R.q.slice(), w: { ...R.wdh } };
     const rep = !!R.wdh[a.id], r = C.grade(S, a.id, ok, sure, { rep }); C.count(S, dev, h, ok);
-    const x = { a, ok, sure, rep, v, anders }; R.log.push(x); R.hist.push(x);
+    const x = { a, ok, sure, rep, v }; R.log.push(x); R.hist.push(x);
     const nochmal = !ok && (R.wdh[a.id] || 0) < 2 && !(R.min && R.rest <= 0);      // nur so lange die Runde noch läuft
     if (!ok && (R.wdh[a.id] || 0) < 2) { R.wdh[a.id] = (R.wdh[a.id] || 0) + 1; R.q.splice(Math.min(R.q.length, R.i + (sure ? 4 : 7)), 0, a); }
     save(); R.z = 'antwort';
     const tage = r.due - h, wann = C.fertig(r) ? 'Sicher gewusst, kommt nicht mehr von selbst.' : !ok ? (nochmal ? 'Kommt gleich noch einmal und morgen wieder.' : 'Kommt morgen wieder.') : tage === 1 ? 'Kommt morgen wieder.' : `Kommt in ${tage} Tagen wieder.`;
     x.wann = wann; zeigAntwort(x);
   }
-  /* Korrigierte Aussagen: Die Buchantwort wird gewertet, aber nicht grün als Tatsache bestätigt. */
-  function urteil({ a, ok, sure, anders }, klein) {
-    const daneben = sure ? 'Sicher, aber falsch.' : 'Daneben.', korr = korrigiert(a);
-    const art = !ok ? 'weg' : korr && !anders ? 'neutral' : 'gut';
-    const text = korr ? `${anders ? 'Passt zum heutigen Stand, das Buch sieht es anders. Zählt nicht als Fehler.' : ok ? 'Deine Antwort passt zum Buch.' : daneben}<br>${beides(a)}`
-      : `${ok ? (sure ? 'Stimmt.' : 'Richtig geraten.') : daneben} Die Aussage ist ${w01(a.r)}.`;
-    return `<div class="urteil ${art}" role="status">${I({ gut: 'ja', weg: 'nein', neutral: 'frag' }[art])}<div>${text}<small>${klein}</small></div></div>`;
+  function urteil({ a, ok, sure }, klein) {
+    const korr = korrigiert(a), text = `${ok ? (sure ? 'Stimmt.' : 'Richtig geraten.') : (sure ? 'Sicher, aber falsch.' : 'Daneben.')} ${korr ? (ok ? '' : 'Deine Antwort passt nur zum Buch.') + '<br>' + beides(a) : `Die Aussage ist ${w01(a.r)}.`}`;
+    return `<div class="urteil ${ok ? 'gut' : 'weg'}" role="status">${I(ok ? 'ja' : 'nein')}<div>${text}<small>${klein}</small></div></div>`;
   }
   const antwortText = (x, klein) => { const a = x.a, z = bildVon(a); return `<p class="stamm">${ST(a.q.t)}</p><p class="aussage" lang="de" style="font-size:21px">${T(a.t)}</p>${urteil(x, klein)}${erklBlock(a)}${wortBlock(a)}${z ? bild(z.b, z.k) : ''}`; };
   function zeigAntwort(x) {
@@ -304,7 +299,7 @@
     for (const q of D.q) for (const a of q.a) {
       ges++; const r = S.s[a.id]; if (!r) continue;
       beant++; gn += r.n; gf += r.f || 0; if (C.fertig(r)) sicher++;
-      if (r.g === 'X' || r.g === 'x') { if (a.r) rf++; else fr++; }
+      if (r.g === 'X' || r.g === 'x') { if (soll(a)) rf++; else fr++; }
       if (r.g === 'X') X.push(a);
     }
     for (let i = 13; i >= 0; i--) { const d = S.d[C.dayKey(h - i)] || {}; let n = 0, r = 0; for (const e of Object.values(d)) { n += e.n; r += e.r; } T7.push({ n, r, t: h - i }); }
@@ -403,7 +398,7 @@
   }
   function exEnde() {
     clearInterval(exuhr); const qs = E.q.map(n => D.q.find(q => q.n === n)).filter(Boolean), h = heute(), kap = {}, w = []; let p = 0;
-    for (const q of qs) { const k = absVon(q).k, z = kap[k] || (kap[k] = [0, 0]); for (const a of q.a) { const v = E.a[a.id], ok = v != null && (!!v === a.r || strittig(a)); z[1]++; if (ok) { p++; z[0]++; } else w.push([a, v]); if (v != null) { const o = S.s[a.id]; if (!ok) C.grade(S, a.id, false, false); else if (!o || o.due <= h) C.grade(S, a.id, true, !!o && o.l > 1); C.count(S, dev, h, ok); } } }
+    for (const q of qs) { const k = absVon(q).k, z = kap[k] || (kap[k] = [0, 0]); for (const a of q.a) { const v = E.a[a.id], ok = v != null && !!v === soll(a); z[1]++; if (ok) { p++; z[0]++; } else w.push([a, v]); if (v != null) { const o = S.s[a.id]; if (!ok) C.grade(S, a.id, false, false); else if (!o || o.due <= h) C.grade(S, a.id, true, !!o && o.l > 1); C.count(S, dev, h, ok); } } }
     const t = Date.now(); S.x[t + dev] = { t, k: E.k, n: qs.length, p }; E = null; ls.del('ex'); save(); syncNow();
     rahmen(`<p class="gross">${Math.round(100 * p / (qs.length * 5))} %</p><p>${p} von ${qs.length * 5} Punkten</p><p class="leise">Die Bestehensgrenze des EDAIC wird für jede Prüfung neu festgelegt.</p><h2>Nach Kapitel</h2>${Object.entries(kap).map(([k, z]) => `<div class="balken" style="--w:${100 * z[0] / z[1]}%"><span>${T(D.kap.find(x => x.id === k).t)}</span><b>${Math.round(100 * z[0] / z[1])} %</b><i></i></div>`).join('')}
       ${w.length ? `<h2>Falsch oder offen</h2>${w.map(([a, v]) => `<details class="klapp"><summary style="color:var(--tinte)">${T(a.t)}</summary><p class="leise">${T(a.q.t)}${v == null ? ' Nicht beantwortet.' : ''}</p>${wf(a)}${erklBlock(a)}${andere(a)}</details>`).join('')}` : ''}`, '<button class="kn blau breit" data-fertig>Fertig</button>', '<div class="kopf"><span style="text-align:left;font-weight:700;color:var(--tinte)">Ergebnis</span></div>');
@@ -429,11 +424,11 @@
       <p class="leise" style="margin-top:14px">Oder markier im Text ein beliebiges Wort, dann erscheint derselbe Knopf.</p>`);
   }
   const neuErkl = () => wliste().filter(([, x]) => !x.g && D.sw[C.norm(x.q)]).length;
-  function wliste() { return Object.entries(S.w || {}).filter(([, x]) => !x.del).sort((a, b) => b[1].t - a[1].t); }
+  function wliste() { return Object.entries(S.w || {}).filter(([, x]) => !x.del).sort((a, b) => b[0] - a[0]); }   // Schlüssel = Zeitpunkt des Merkens
   function hinweise(w, aid) {
-    const n = C.norm(w), sperr = R && !lern.hidden ? R.q[R.i].q.n : 0, gr = w.toUpperCase();
+    const n = C.norm(w), sperr = R && !lern.hidden && R.q[R.i] ? R.q[R.i].q.n : 0, gr = w.toUpperCase();
     const erkl = D.sw[n];
-    for (const [k, x] of wliste()) if (C.norm(x.q) === n && !x.g && erkl) { S.w[k] = { ...x, g: 1, t: x.t }; save(); }
+    for (const [k, x] of wliste()) if (C.norm(x.q) === n && !x.g && erkl) { S.w[k] = { ...x, g: 1, t: Date.now() }; save(); }
     const ab = Abk && Abk.A && (Abk.A[gr] || Abk.A[w] || Abk.A[w.replace(/\s/g, '')]);
     const tr = [], offen = [];
     for (const q of D.q) {
@@ -469,8 +464,8 @@
       if (el) { const v = document.createRange(); v.selectNodeContents(el); v.setEnd(r.startContainer, r.startOffset); const a = v.toString().length; let e = el.contains(r.endContainer) ? a + r.toString().length : el.textContent.length; const q = el.textContent.slice(a, e), l = q.length - q.trimStart().length, t = q.trim(); if (t.length > 1) ok = { a: el.dataset.a, f: el.dataset.f || 'c', s: a + l, e: a + l + t.length, q: t }; }
     }
     const sel = s.rangeCount && !s.isCollapsed ? s.toString().trim().replace(/\s+/g, ' ') : '';
-    if (ok) wahl = ok; if (sel.length > 1 && sel.length < 80) wort = sel;
-    $('#mkb').hidden = !ok; mk.hidden = !(ok || (wort && sel.length > 1));
+    if (ok) wahl = ok; wort = sel.length > 1 && sel.length < 80 ? sel : sel ? '' : wort;   // leere Auswahl: Tipp auf den Knopf, Wort behalten
+    $('#mkb').hidden = !ok; $('#mkh').hidden = !wort; mk.hidden = !(ok || (wort && sel.length > 1));
   });
   const neuKomm = id => document.querySelectorAll(`.komm[data-a="${id}"]`).forEach(el => { const f = el.dataset.f || 'c'; el.innerHTML = markHtml(id, f, feldText(D.byId[id], f) || ''); });
   $('#mkh').addEventListener('pointerdown', e => e.preventDefault());

@@ -109,7 +109,6 @@ label.f .feld{margin-top:5px;font-weight:400}
 .urteil svg{width:26px;height:26px;flex:none;stroke-width:3}
 .urteil small{display:block;font-weight:450;font-size:16px;color:var(--tinte)}
 .urteil.gut{background:var(--gut-w);color:var(--gut)}.urteil.weg{background:var(--weg-w);color:var(--weg)}
-.urteil.neutral{background:var(--blatt);color:var(--tinte);box-shadow:inset 0 0 0 1.5px var(--linie)}
 [data-zweifel][aria-pressed=true]::after{content:" ✓"}
 h2.offen{color:var(--blau)}
 .zeile.offen small b{display:inline}
